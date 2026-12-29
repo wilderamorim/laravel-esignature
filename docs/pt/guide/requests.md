@@ -156,4 +156,4 @@ Um caso estar nesta lista não significa que todo driver o aceite. WhatsApp e SM
 
 ## Dado pessoal
 
-O signatário guarda dado pessoal. `var_dump()` e `print_r()` mascaram esse dado, mas outras ferramentas não. Veja [Limitações](./limitations#dado-pessoal-fora-do-var-dump-e-do-print-r) antes de registrar em log ou inspecionar com dump esses objetos.
+O signatário guarda dado pessoal. O `var_dump()`, o `print_r()`, o `dump()` e o `dd()` mascaram esse dado, mas os logs e o `json_encode()` não. Veja [Limitações](./limitations#dado-pessoal-em-dumps-e-logs) antes de registrar esses objetos em log.

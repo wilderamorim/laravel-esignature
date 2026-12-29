@@ -54,6 +54,38 @@ arch('src does not dump or log')
     ->not->toUse(['dd', 'dump', 'logger', 'Illuminate\Support\Facades\Log', 'Illuminate\Log', 'Psr\Log'])
     ->ignoring(["{$namespace}\\Tests", "{$namespace}\\Build"]);
 
+// What the rule above does not see: global functions, the root alias of a facade and the container key of the logger.
+test('src does not dump or log through a function, an alias or the container', function () use ($source): void {
+    $functions = ['dd', 'dump', 'var_dump', 'logger', 'info', 'error_log'];
+    $found = [];
+
+    /** @var SplFileInfo $file */
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS)) as $file) {
+        $tokens = array_values(array_filter(
+            PhpToken::tokenize((string) file_get_contents($file->getPathname())),
+            static fn (PhpToken $token): bool => ! $token->isIgnorable(),
+        ));
+
+        foreach ($tokens as $position => $token) {
+            $name = ltrim($token->text, '\\');
+            $previous = $tokens[$position - 1] ?? null;
+            $next = ($tokens[$position + 1] ?? null)?->text;
+
+            // A method of the same name, or its declaration, is not the global function.
+            $isFunction = $next === '(' && in_array(strtolower($name), $functions, true)
+                && ! $previous?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION, T_NEW]);
+            $isAlias = $name === 'Log' && $next === '::';
+            $isContainerKey = $token->is(T_CONSTANT_ENCAPSED_STRING) && trim($token->text, '\'"') === 'log';
+
+            if ($isFunction || $isAlias || $isContainerKey) {
+                $found[] = substr($file->getPathname(), strlen($source) + 1).': '.$token->text;
+            }
+        }
+    }
+
+    expect($found)->toBe([]);
+});
+
 /**
  * The classes of a folder of src/, by the name their path gives them.
  *

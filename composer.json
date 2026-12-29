@@ -52,6 +52,14 @@
             "ElePHPant\\ESignature\\Tests\\": "tests/"
         }
     },
+    "extra": {
+        "laravel": {
+            "providers": ["ElePHPant\\ESignature\\ESignatureServiceProvider"],
+            "aliases": {
+                "ESignature": "ElePHPant\\ESignature\\Facades\\ESignature"
+            }
+        }
+    },
     "scripts": {
         "test": "pest",
         "stan": "phpstan analyse --memory-limit=1G",

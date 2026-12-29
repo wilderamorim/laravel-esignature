@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use ElePHPant\ESignature\ESignatureServiceProvider;
 use Illuminate\Contracts\Console\Kernel;
 use Saloon\Config;
 
@@ -20,6 +21,8 @@ require dirname(__DIR__, 2).'/vendor/autoload.php';
 
 $application = container(options: ['load_environment_variables' => false])->createApplication();
 $application->make(Kernel::class)->bootstrap();
+// Registered after those of Laravel, as a discovered package is.
+$application->register(ESignatureServiceProvider::class);
 
 Config::preventStrayRequests();
 

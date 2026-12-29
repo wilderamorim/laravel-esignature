@@ -156,4 +156,4 @@ A case in this list does not mean that every driver accepts it. WhatsApp and SMS
 
 ## Personal data
 
-A signer holds personal data. `var_dump()` and `print_r()` mask it, but other tools do not. See [Limitations](./limitations#personal-data-outside-var-dump-and-print-r) before you log or dump these objects.
+A signer holds personal data. `var_dump()`, `print_r()`, `dump()` and `dd()` mask it, but logs and `json_encode()` do not. See [Limitations](./limitations#personal-data-in-dumps-and-logs) before you log these objects.

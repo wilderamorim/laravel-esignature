@@ -9,12 +9,15 @@ use ElePHPant\ESignature\Data\Submission;
 use ElePHPant\ESignature\Enums\Role;
 use ElePHPant\ESignature\Enums\SignerStatus;
 use ElePHPant\ESignature\Enums\Status;
+use ElePHPant\ESignature\Tests\TestCase;
 use PHPUnit\Framework\Assert;
 use Saloon\Config;
 use Saloon\Http\Faking\MockClient;
 
 // Once for the whole run: each call adds another global middleware.
 Config::preventStrayRequests();
+
+pest()->extend(TestCase::class)->in('Feature');
 
 pest()->afterEach(function (): void {
     MockClient::destroyGlobal();
