@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 420">
+  <defs>
+    <path id="signature" d="M18 88C34 86 58 72 60 54C61 42 48 40 40 54C30 72 36 98 56 98C78 98 104 60 118 34C126 18 122 8 112 14C98 23 104 48 114 62C124 77 122 98 104 101C92 103 86 94 94 88C108 78 128 92 142 92C152 92 157 82 160 72C156 88 158 94 165 92C174 89 181 79 188 74C192 71 195 72 195 74C190 66 175 68 173 83C171 96 188 91 195 74C193 96 190 118 179 127C170 133 161 124 169 114C179 102 198 100 209 88C215 81 217 75 220 71C216 84 215 90 214 95C218 82 227 71 234 72C241 74 234 88 237 93C243 100 256 86 274 83C296 80 316 88 350 60M166 53L167.5 51.5" transform="skewX(-8)" fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="text" stroke-width="9" stroke-linecap="round">
+      <path d="M32 44h112" stroke-opacity=".42"/>
+      <path d="M32 86h236M32 112h236M32 138h154" stroke-opacity=".16"/>
+    </g>
+  </defs>
+  <g transform="translate(870 66)">
+    <rect width="300" height="340" rx="14" fill="#cfe0fd" stroke="#8fb1ea" stroke-width="1.5"/>
+    <use xlink:href="#text" x="6" stroke="#4b5796"/>
+    <path d="M38 292h236" stroke="#4b5796" stroke-width="1.5" stroke-opacity=".7"/>
+    <use xlink:href="#signature" transform="translate(46 199) scale(.66)" stroke="#4b5796" stroke-opacity=".8"/>
+  </g>
+  <g transform="translate(590 48)">
+    <rect width="300" height="340" rx="14" fill="#fbd3dc" stroke="#e39db0" stroke-width="1.5"/>
+    <use xlink:href="#text" x="6" stroke="#4b5796"/>
+    <path d="M38 292h236" stroke="#4b5796" stroke-width="1.5" stroke-opacity=".7"/>
+    <use xlink:href="#signature" transform="translate(46 199) scale(.66)" stroke="#4b5796" stroke-opacity=".8"/>
+  </g>
+  <g transform="translate(310 30)">
+    <rect width="300" height="340" rx="14" fill="#fbe796" stroke="#dcc04e" stroke-width="1.5"/>
+    <use xlink:href="#text" x="6" stroke="#4b5796"/>
+    <path d="M38 292h236" stroke="#4b5796" stroke-width="1.5" stroke-opacity=".7"/>
+    <use xlink:href="#signature" transform="translate(46 199) scale(.66)" stroke="#4b5796" stroke-opacity=".8"/>
+  </g>
+  <g transform="translate(30 12)">
+    <rect width="300" height="340" rx="14" fill="#ffffff" stroke="#b9c3df" stroke-width="1.5"/>
+    <use xlink:href="#text" stroke="#161b33"/>
+    <path d="M32 292h236" stroke="#5f6787" stroke-width="1.5"/>
+    <use xlink:href="#signature" transform="translate(40 199) scale(.66)" stroke="#1d3fbb"/>
+  </g>
+</svg>

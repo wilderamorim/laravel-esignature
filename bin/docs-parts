@@ -1,0 +1,33 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use ElePHPant\ESignature\Build\Docs\Parts;
+
+/*
+ * Writes the generated parts of the documentation. With --check, writes nothing and fails when they are out of date.
+ */
+
+$root = dirname(__DIR__);
+
+require $root.'/vendor/autoload.php';
+
+$parts = new Parts($root);
+$stale = $parts->stale();
+
+if (is_array($_SERVER['argv'] ?? null) && in_array('--check', $_SERVER['argv'], true)) {
+    if ($stale !== []) {
+        fwrite(STDERR, 'Out of date, run "composer docs": '.implode(', ', $stale)."\n");
+
+        exit(1);
+    }
+
+    echo "The generated parts of the documentation are up to date.\n";
+
+    exit(0);
+}
+
+$parts->write();
+
+printf("%d files written or removed.\n", count($stale));

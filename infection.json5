@@ -1,0 +1,17 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    // bin/mutate narrows the run to the classes that must be mutated, once they exist.
+    "source": {
+        "directories": ["src"]
+    },
+    "testFramework": "phpunit",
+    "phpUnit": {
+        // Answers --version as PHPUnit does; see the script.
+        "customPath": "bin/infection-pest"
+    },
+    "logs": {
+        "text": "infection.log"
+    },
+    "minMsi": 80,
+    "minCoveredMsi": 80
+}
