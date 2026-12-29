@@ -3,9 +3,13 @@ includes:
 
 parameters:
     level: max
+    # The configuration of the package, where env() belongs.
+    configDirectories:
+        - config
     paths:
         - src
         - build
+        - config
         - bin/docs-parts
         - bin/mutate
         - bin/infection-pest
