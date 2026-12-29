@@ -42,6 +42,21 @@ test('an output that changed fails', function (): void {
     expect(fn () => $page->check(PageRunner::run(...)))->toThrow(ExpectationFailedException::class, 'changed.md:5');
 });
 
+test('a block fenced with tildes is run and compared too', function (): void {
+    $page = new MarkdownPage("~~~php\necho 1;\n~~~  \n\n~~~text\n2\n~~~\n", 'tildes.md');
+
+    expect(fn () => $page->check(PageRunner::run(...)))->toThrow(ExpectationFailedException::class, 'tildes.md:5');
+});
+
+test('integers too large for PHP are still told apart', function (): void {
+    $page = new MarkdownPage(
+        "```php\necho '{\"id\": 9223372036854775809}';\n```\n\n```json\n{\"id\": 9223372036854775808}\n```\n",
+        'large.md',
+    );
+
+    expect(fn () => $page->check(PageRunner::run(...)))->toThrow(ExpectationFailedException::class, 'large.md:5');
+});
+
 test('an example that does not run fails', function (): void {
     $page = new MarkdownPage("```php\nnot_a_function();\n```\n", 'broken.md');
 

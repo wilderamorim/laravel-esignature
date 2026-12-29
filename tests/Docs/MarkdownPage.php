@@ -32,7 +32,7 @@ final class MarkdownPage
     public function __construct(string $markdown, private readonly string $name)
     {
         preg_match_all(
-            '~^<!-- (?<comment>php\n|no-test:)(?<hidden>.*?)-->$|^(?<fence>`{3,})(?<language>[a-z]*)[^\n]*\n(?<content>.*?)^\k<fence>`*$~sm',
+            '#^<!-- (?<comment>php\n|no-test:)(?<hidden>.*?)-->$|^(?<fence>(?<mark>[`~])\k<mark>{2,})(?<language>[a-z]*)[^\n]*\n(?<content>.*?)^\k<fence>\k<mark>*[ \t]*$#sm',
             $markdown,
             $matches,
             PREG_SET_ORDER | PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL,
@@ -125,7 +125,7 @@ final class MarkdownPage
     private static function json(string $text): string
     {
         return json_validate($text)
-            ? json_encode(json_decode($text), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+            ? json_encode(json_decode($text, false, 512, JSON_BIGINT_AS_STRING), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
             : $text;
     }
 

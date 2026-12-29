@@ -46,7 +46,7 @@ register_shutdown_function(static function () use ($root, $reports): void {
     fwrite(STDOUT, "\nOK (the exit code tells whether Pest passed)\n");
 
     if (isset($reports['log-junit'])) {
-        $rewrite($reports['log-junit'], 'file="tests/', 'file="'.$root.'/tests/');
+        $rewrite($reports['log-junit'], 'file="tests/', 'file="'.htmlspecialchars($root, ENT_QUOTES | ENT_XML1).'/tests/');
     }
 
     if (isset($reports['coverage-xml']) && is_dir($reports['coverage-xml'])) {

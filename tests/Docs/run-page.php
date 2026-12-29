@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\Http;
 use function Orchestra\Testbench\container;
 
 /*
- * Runs one script of documentation examples in a new Laravel application of the Testbench, where no request leaves
- * the machine. One process per page, because pages in two languages declare the same names.
+ * Runs one script of documentation examples in a new Laravel application of the Testbench, where the HTTP client of
+ * Laravel refuses any request that was not faked. One process per page, because pages in two languages declare the
+ * same names.
  */
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';

@@ -15,7 +15,7 @@ final class CodeBlocks
     public static function of(string $markdown): array
     {
         preg_match_all(
-            '~^<!-- php\n.*?-->$|^<<< [^\n]+$|^<!--@include: [^\n]+-->$|^(`{3,})[^\n]*\n.*?^\1`*$~sm',
+            '#^<!-- php\n.*?-->$|^<<< [^\n]+$|^<!--@include: [^\n]+-->$|^(([`~])\2{2,})[^\n]*\n.*?^\1\2*[ \t]*$#sm',
             $markdown,
             $matches,
         );

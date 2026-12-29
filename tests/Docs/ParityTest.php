@@ -28,3 +28,10 @@ test('a changed block is seen, and the deeper path of an included file is not a 
         ->and(CodeBlocks::of("```php\necho 2;\n```\n\n<<< ../../../config/esignature.php\n"))
         ->not->toBe(CodeBlocks::of($english));
 });
+
+test('a change inside a block fenced with tildes is seen', function (): void {
+    $one = CodeBlocks::of("~~~php\necho 1;\n~~~\n");
+
+    expect($one)->toHaveCount(1)
+        ->and(CodeBlocks::of("~~~php\necho 2;\n~~~\n"))->not->toBe($one);
+});
