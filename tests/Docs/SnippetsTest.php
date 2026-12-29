@@ -64,13 +64,50 @@ test('an example that does not run fails', function (): void {
     expect(fn () => $page->check(PageRunner::run(...)))->toThrow(RuntimeException::class, 'not_a_function');
 });
 
+/** A request to an example address, written the way a page would write it. */
+function exampleRequest(): string
+{
+    return <<<'PHP'
+        use Saloon\Enums\Method;
+        use Saloon\Http\Connector;
+        use Saloon\Http\Request;
+
+        $connector = new class extends Connector
+        {
+            public function resolveBaseUrl(): string
+            {
+                return 'https://api.example.com';
+            }
+        };
+        $request = new class extends Request
+        {
+            protected Method $method = Method::GET;
+
+            public function resolveEndpoint(): string
+            {
+                return '/';
+            }
+        };
+
+        echo $connector->send($request)->body();
+        PHP;
+}
+
 test('an example cannot send a request', function (): void {
-    $page = new MarkdownPage(
-        "```php\nuse Illuminate\\Support\\Facades\\Http;\n\nHttp::get('https://api.example.com');\n```\n",
-        'request.md',
-    );
+    $page = new MarkdownPage("```php\n".exampleRequest()."\n```\n", 'request.md');
 
     expect(fn () => $page->check(PageRunner::run(...)))->toThrow(RuntimeException::class, 'StrayRequestException');
+});
+
+test('an example with a faked response shows it', function (): void {
+    $fake = "<!-- php\nuse Saloon\\Http\\Faking\\MockClient;\nuse Saloon\\Http\\Faking\\MockResponse;\n\n"
+        ."MockClient::global([MockResponse::make(['name' => 'Ann'])]);\n-->\n\n";
+    $page = new MarkdownPage(
+        $fake."```php\n".exampleRequest()."\n```\n\n```json\n{\"name\": \"Ann\"}\n```\n",
+        'faked.md',
+    );
+
+    $page->check(PageRunner::run(...));
 });
 
 test('a block marked with a reason is not run', function (): void {

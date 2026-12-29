@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use Saloon\Http\Connector;
+use Saloon\Http\Request;
+use Saloon\Traits\Plugins\AlwaysThrowOnErrors;
+
 /*
  * The rules of the layout of src/. Pest reads the classes, so a rule about a folder that does not exist yet holds
  * until its first class does.
@@ -49,6 +53,109 @@ arch('src does not dump or log')
     ->expect($namespace)
     ->not->toUse(['dd', 'dump', 'logger', 'Illuminate\Support\Facades\Log', 'Illuminate\Log', 'Psr\Log'])
     ->ignoring(["{$namespace}\\Tests", "{$namespace}\\Build"]);
+
+/**
+ * The classes of a folder of src/, by the name their path gives them.
+ *
+ * @return list<ReflectionClass<object>>
+ */
+function sourceClasses(string $folder): array
+{
+    $source = dirname(__DIR__, 2).'/src';
+
+    if (! is_dir("{$source}/{$folder}")) {
+        return [];
+    }
+
+    $classes = [];
+
+    /** @var SplFileInfo $file */
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$source}/{$folder}", FilesystemIterator::SKIP_DOTS)) as $file) {
+        $name = 'ElePHPant\ESignature\\'.str_replace('/', '\\', substr($file->getPathname(), strlen($source) + 1, -4));
+
+        if ($file->getExtension() === 'php' && class_exists($name)) {
+            $classes[] = new ReflectionClass($name);
+        }
+    }
+
+    return $classes;
+}
+
+test('only the drivers and the testing helpers use Saloon', function () use ($namespace, $source): void {
+    $entries = array_map(static fn (string $path): string => basename($path, '.php'), [
+        ...(glob($source.'/*', GLOB_ONLYDIR) ?: []),
+        ...(glob($source.'/*.php') ?: []),
+    ]);
+
+    foreach (array_diff($entries, ['Drivers', 'Testing']) as $entry) {
+        expect("{$namespace}\\{$entry}")->not->toUse('Saloon');
+    }
+
+    expect($entries)->toBeArray();
+});
+
+arch('src does not use the HTTP client of Laravel')
+    ->expect($namespace)
+    ->not->toUse(['Illuminate\Http\Client', 'Illuminate\Support\Facades\Http'])
+    ->ignoring(["{$namespace}\\Tests", "{$namespace}\\Build"]);
+
+test('connectors and requests of the drivers neither retry nor throw by themselves', function (): void {
+    $broken = [];
+
+    foreach (sourceClasses('Drivers') as $class) {
+        if (! $class->isSubclassOf(Connector::class) && ! $class->isSubclassOf(Request::class)) {
+            continue;
+        }
+
+        $defaults = $class->getDefaultProperties();
+
+        if (($defaults['tries'] ?? null) !== null || ($defaults['retryInterval'] ?? null) !== null
+            || preg_match('~\$this->(?:tries|retryInterval)\s*=~', (string) file_get_contents((string) $class->getFileName())) === 1) {
+            $broken[] = $class->getName().' retries';
+        }
+
+        if (in_array(AlwaysThrowOnErrors::class, class_uses_recursive($class->getName()), true)) {
+            $broken[] = $class->getName().' uses AlwaysThrowOnErrors';
+        }
+    }
+
+    expect($broken)->toBe([]);
+});
+
+test('src does not call what throws, retries or dumps a request', function () use ($source): void {
+    $found = [];
+
+    /** @var SplFileInfo $file */
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS)) as $file) {
+        preg_match_all('~->throw\(|toException\(|sendAndRetry\(|->debug~', (string) file_get_contents($file->getPathname()), $calls);
+
+        foreach ($calls[0] as $call) {
+            $found[] = substr($file->getPathname(), strlen($source) + 1).': '.$call;
+        }
+    }
+
+    expect($found)->toBe([]);
+});
+
+test('no exception can be built with a previous throwable', function (): void {
+    $broken = [];
+
+    foreach (sourceClasses('Exceptions') as $class) {
+        // The inherited constructor counts: the one of RuntimeException takes a previous Throwable.
+        foreach ($class->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $type = $parameter->getType();
+            $types = $type instanceof ReflectionUnionType || $type instanceof ReflectionIntersectionType ? $type->getTypes() : [$type];
+
+            foreach ($types as $named) {
+                if ($named instanceof ReflectionNamedType && is_a($named->getName(), Throwable::class, true)) {
+                    $broken[] = $class->getName().'::$'.$parameter->getName();
+                }
+            }
+        }
+    }
+
+    expect($broken)->toBe([]);
+});
 
 test('every PHP file declares strict types', function (): void {
     $root = dirname(__DIR__, 2);
