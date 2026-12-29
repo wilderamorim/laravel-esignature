@@ -37,7 +37,7 @@ ESignature::extend('autentique', function ($app, array $config, string $name) {
 });
 -->
 
-`ESignature::connection()` returns the driver of the default connection, and `ESignature::connection('name')` the one of another. The driver is made on the first call and kept for the next ones.
+`ESignature::connection()` returns the driver of the default connection, and `ESignature::connection('name')` the one of another. The driver is made on the first call and kept for the next ones. `connection()` does not read the configuration again, so when your application changes the settings while it runs, as tenancy packages do in a queue worker or under Octane, use `build()`.
 
 ```php
 use ElePHPant\ESignature\Facades\ESignature;
@@ -120,7 +120,7 @@ tenant-acme
 The connection "tenant-acme" is not configured.
 ```
 
-Do not give a tenant the name of a configured connection. `ESignature::resume()`, `find()` and `download()` would then use the settings of the file instead of the settings of the tenant.
+A built connection cannot have the name of a configured one, and `on-demand` counts too. `build()` raises `InvalidConfiguration` for such a name, because `ESignature::resume()`, `find()` and `download()` would then use the settings of the file instead of the settings of the tenant.
 
 ## Errors
 

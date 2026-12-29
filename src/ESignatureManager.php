@@ -42,9 +42,7 @@ class ESignatureManager
             return $this->connections[$resolved];
         }
 
-        $connections = $this->app->make('config')->get('esignature.connections');
-        // By key, because a dot in the name would reach inside a connection.
-        $config = is_array($connections) ? ($connections[$resolved] ?? null) : null;
+        $config = $this->configuredConnections()[$resolved] ?? null;
 
         if (! is_array($config)) {
             throw new InvalidConfiguration(ucfirst($this->subject($name)).' is not configured.', $name);
@@ -57,12 +55,19 @@ class ESignatureManager
     /**
      * A driver from a configuration given at run time, such as the token of a tenant. It is never kept.
      *
+     * Its name cannot be the one of a configured connection: resume(), find() and download() would take that name
+     * from a submission or a reference and use the settings of the file.
+     *
      * @param  array<string, mixed>  $config
      *
      * @throws InvalidConfiguration
      */
     public function build(#[SensitiveParameter] array $config, string $name = 'on-demand'): Driver
     {
+        if (array_key_exists($name, $this->configuredConnections())) {
+            throw new InvalidConfiguration("The name \"{$name}\" belongs to a configured connection.", $name);
+        }
+
         return $this->make($config, $name, $name);
     }
 
@@ -117,6 +122,18 @@ class ESignatureManager
             ?? throw new InvalidConfiguration('The driver of '.$this->subject($given).' is not registered.', $given);
 
         return $factory($this->app, $config, $name);
+    }
+
+    /**
+     * Read by key, because a dot in a name would reach inside a connection.
+     *
+     * @return array<mixed>
+     */
+    private function configuredConnections(): array
+    {
+        $connections = $this->app->make('config')->get('esignature.connections');
+
+        return is_array($connections) ? $connections : [];
     }
 
     private function defaultConnection(): string

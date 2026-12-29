@@ -37,7 +37,7 @@ ESignature::extend('autentique', function ($app, array $config, string $name) {
 });
 -->
 
-`ESignature::connection()` devolve o driver da conexão padrão, e `ESignature::connection('nome')` o de outra. O driver é criado na primeira chamada e guardado para as seguintes.
+`ESignature::connection()` devolve o driver da conexão padrão, e `ESignature::connection('nome')` o de outra. O driver é criado na primeira chamada e guardado para as seguintes. O `connection()` não relê a configuração. Se a sua aplicação troca as opções enquanto roda, como fazem os pacotes de tenancy num worker de fila ou no Octane, use o `build()`.
 
 ```php
 use ElePHPant\ESignature\Facades\ESignature;
@@ -120,7 +120,7 @@ tenant-acme
 The connection "tenant-acme" is not configured.
 ```
 
-Não dê a um tenant o nome de uma conexão configurada. O `ESignature::resume()`, o `find()` e o `download()` usariam as opções do arquivo, e não as do tenant.
+A conexão montada não pode ter o nome de uma conexão configurada, e isso vale também para `on-demand`. O `build()` lança `InvalidConfiguration` para esse nome, porque o `ESignature::resume()`, o `find()` e o `download()` usariam as opções do arquivo, e não as do tenant.
 
 ## Erros
 

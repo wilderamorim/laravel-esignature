@@ -61,10 +61,30 @@ test('a connection is kept by name, and no name is the default one', function ()
 
 test('a built driver is never kept, and takes no part in the named ones', function (): void {
     $config = ['driver' => 'fixture', 'token' => 'tenant-token'];
-    $first = ESignature::build($config, 'main');
+    $first = ESignature::build($config, 'tenant');
 
-    expect(ESignature::build($config, 'main'))->not->toBe($first)
+    expect(ESignature::build($config, 'tenant'))->not->toBe($first)
         ->and(fixtureDriver(ESignature::connection('main'))->config['token'])->toBe('main-token');
+});
+
+test('a built connection cannot take the name of a configured one', function (string $name): void {
+    config()->set('esignature.connections.on-demand', ['driver' => 'fixture']);
+    config()->set('esignature.connections.broken', 'not an array');
+
+    $error = configurationError(fn () => ESignature::build(['driver' => 'fixture', 'token' => 'tenant-token'], $name));
+
+    expect($error->getMessage())->toBe("The name \"{$name}\" belongs to a configured connection.")
+        ->and($error->connection)->toBe($name);
+})->with(['main', 'other', 'broken', 'on-demand']);
+
+test('the default name of build() is refused too when a connection is configured with it', function (): void {
+    config()->set('esignature.connections.on-demand', ['driver' => 'fixture']);
+
+    expect(configurationError(fn () => ESignature::build(['driver' => 'fixture']))->connection)->toBe('on-demand');
+});
+
+test('a dot in the name of build() does not reach inside a connection', function (): void {
+    expect(ESignature::build(['driver' => 'fixture'], 'main.token')->connection())->toBe('main.token');
 });
 
 test('two built drivers with other tokens do not mix', function (): void {
