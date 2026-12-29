@@ -39,6 +39,8 @@
         "psr/http-factory": "^1.1"
     },
     "suggest": {
+        "orchestra/testbench": "Needed to extend DriverContractTestCase, the contract suite for drivers",
+        "phpunit/phpunit": "Needed by the assertions of ESignature::fake()",
         "saloonphp/laravel-plugin": "Facade, make commands, events, Telescope and Pulse for the Saloon requests of your application"
     },
     "autoload": {

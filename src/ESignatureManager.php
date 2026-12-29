@@ -129,14 +129,14 @@ class ESignatureManager
      *
      * @return array<mixed>
      */
-    private function configuredConnections(): array
+    protected function configuredConnections(): array
     {
         $connections = $this->app->make('config')->get('esignature.connections');
 
         return is_array($connections) ? $connections : [];
     }
 
-    private function defaultConnection(): string
+    protected function defaultConnection(): string
     {
         $default = $this->app->make('config')->get('esignature.default');
 
