@@ -77,16 +77,16 @@ real sandboxes, and the design takes them into account:
 
 Autentique comes first and D4Sign second. The order of the others is not a promise, and a third provider comes before 1.0.
 
-Registering your own driver with `ESignature::extend()` is also planned.
+You can already register your own driver with `ESignature::extend()`. The contract tests for drivers are still to come.
 
 ## Where version 0.1 stands
 
 | Step | State |
 |---|---|
-| Repository, CI, architecture tests and documentation site | In review |
-| Contracts, data objects, enums and exceptions | Next |
-| Manager, facade and configuration | Planned |
-| Fake and contract tests for drivers | Planned |
+| Repository, CI, architecture tests and documentation site | Done |
+| Contracts, data objects, enums and exceptions | Done |
+| Manager, facade and configuration | In review |
+| Fake and contract tests for drivers | Next |
 | Autentique: sending, reading, downloading, webhooks | Planned |
 | Guides, security review and release | Planned |
 
