@@ -1,0 +1,42 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Runs the mutation tests on the classes where a surviving mutant matters: the ones that translate between the
+ * provider and the package. Arguments are passed on to Infection.
+ */
+
+const TARGETS = ['ResponseMapper', 'ErrorMapper', 'PayloadBuilder', 'Reconciler', 'WebhookHandler'];
+
+$root = dirname(__DIR__);
+$targets = [];
+
+/** @var SplFileInfo $file */
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/src', FilesystemIterator::SKIP_DOTS)) as $file) {
+    if ($file->getExtension() === 'php' && in_array($file->getBasename('.php'), TARGETS, true)) {
+        $targets[] = substr($file->getPathname(), strlen($root) + 1);
+    }
+}
+
+if ($targets === []) {
+    echo 'No mutation target in src/ yet ('.implode(', ', TARGETS)."): nothing to do.\n";
+
+    exit(0);
+}
+
+sort($targets);
+
+$arguments = is_array($_SERVER['argv'] ?? null) ? array_slice($_SERVER['argv'], 1) : [];
+$command = [PHP_BINARY, $root.'/vendor/bin/infection', '--filter='.implode(',', $targets), '--threads=max'];
+
+foreach ($arguments as $argument) {
+    if (is_string($argument)) {
+        $command[] = $argument;
+    }
+}
+
+passthru(implode(' ', array_map(escapeshellarg(...), $command)), $status);
+
+exit($status);

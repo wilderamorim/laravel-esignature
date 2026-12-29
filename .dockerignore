@@ -1,0 +1,4 @@
+vendor
+docs/node_modules
+.git
+.env*

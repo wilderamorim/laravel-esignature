@@ -1,0 +1,21 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+    paths:
+        - src
+        - build
+        - bin/docs-parts
+        - bin/mutate
+        - bin/infection-pest
+        - tests
+    tmpDir: .phpstan.cache
+    ignoreErrors:
+        # PHPStan cannot follow the fluent expectations of arch(), which Pest resolves through mixins.
+        -
+            identifiers:
+                - method.notFound
+                - method.nonObject
+                - property.nonObject
+            path: tests/Arch/ArchitectureTest.php

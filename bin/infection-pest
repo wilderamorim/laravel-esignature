@@ -1,0 +1,62 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use PHPUnit\Runner\Version;
+
+/*
+ * Infection runs Pest through its PHPUnit adapter, which needs three adjustments:
+ *
+ * - it chooses the configuration to write by the version the binary prints, and Pest prints its own;
+ * - the coverage of Pest names its test classes "P\Tests\...", while its JUnit report says "Tests\...";
+ * - the JUnit report of Pest has paths relative to the project, and Infection reads them from its temporary folder,
+ *   where no test file is found and every mutant would count as killed;
+ * - it takes a mutant as escaped only when the exit code is zero and the output says "OK (" as PHPUnit does.
+ */
+
+$root = dirname(__DIR__);
+$arguments = is_array($_SERVER['argv'] ?? null) ? array_filter($_SERVER['argv'], is_string(...)) : [];
+
+if (in_array('--version', $arguments, true)) {
+    require $root.'/vendor/autoload.php';
+
+    echo Version::getVersionString()."\n";
+
+    exit(0);
+}
+
+$reports = [];
+
+foreach ($arguments as $argument) {
+    if (preg_match('~^--(coverage-xml|log-junit)=(.+)$~', $argument, $option) === 1) {
+        $reports[$option[1]] = $option[2];
+    }
+}
+
+// Pest ends the process itself, after the reports are written.
+register_shutdown_function(static function () use ($root, $reports): void {
+    $rewrite = static function (string $file, string $search, string $replace): void {
+        if (is_file($file)) {
+            file_put_contents($file, str_replace($search, $replace, (string) file_get_contents($file)));
+        }
+    };
+
+    // Only read together with the exit code, which stays the one of Pest.
+    fwrite(STDOUT, "\nOK (the exit code tells whether Pest passed)\n");
+
+    if (isset($reports['log-junit'])) {
+        $rewrite($reports['log-junit'], 'file="tests/', 'file="'.$root.'/tests/');
+    }
+
+    if (isset($reports['coverage-xml']) && is_dir($reports['coverage-xml'])) {
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($reports['coverage-xml'], FilesystemIterator::SKIP_DOTS));
+
+        /** @var SplFileInfo $file */
+        foreach ($files as $file) {
+            $rewrite($file->getPathname(), 'by="P\\', 'by="');
+        }
+    }
+});
+
+require $root.'/vendor/bin/pest';

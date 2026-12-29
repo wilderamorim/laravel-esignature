@@ -1,0 +1,78 @@
+{
+    "name": "elephpant/laravel-esignature",
+    "description": "A unified electronic signature API for Laravel.",
+    "type": "library",
+    "keywords": ["laravel", "esignature", "electronic-signature", "autentique", "webhooks", "ElePHPant"],
+    "homepage": "https://wilderamorim.github.io/laravel-esignature/",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Wilder Amorim",
+            "homepage": "https://uebi.com.br",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/wilderamorim/laravel-esignature/issues",
+        "source": "https://github.com/wilderamorim/laravel-esignature"
+    },
+    "require": {
+        "php": "^8.3",
+        "ext-json": "*",
+        "guzzlehttp/guzzle": "^7.8",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/events": "^12.0 || ^13.0",
+        "illuminate/filesystem": "^12.0 || ^13.0",
+        "illuminate/http": "^12.0 || ^13.0",
+        "illuminate/routing": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0"
+    },
+    "require-dev": {
+        "elephpant/structured-data": "^1.1",
+        "infection/infection": "^0.35.16",
+        "larastan/larastan": "^3.16",
+        "laravel/pint": "^1.33",
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "pestphp/pest": "^4.7",
+        "pestphp/pest-plugin-arch": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "ElePHPant\\ESignature\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ElePHPant\\ESignature\\Build\\": "build/",
+            "ElePHPant\\ESignature\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "pest",
+        "stan": "phpstan analyse --memory-limit=1G",
+        "cs": "pint",
+        "cs:check": "pint --test",
+        "docs": "@php bin/docs-parts",
+        "docs:check": "@php bin/docs-parts --check",
+        "mutate": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/mutate"
+        ],
+        "gate": [
+            "Composer\\Config::disableProcessTimeout",
+            "@composer validate --strict",
+            "@cs:check",
+            "@stan",
+            "@test",
+            "@docs:check"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "infection/extension-installer": true,
+            "pestphp/pest-plugin": true
+        }
+    }
+}

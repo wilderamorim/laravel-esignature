@@ -4,3 +4,9 @@
 .env
 .env.*
 !.env.example
+/.phpunit.cache/
+/.phpstan.cache/
+/infection.log
+/docs/node_modules/
+/docs/.vitepress/cache/
+/docs/.vitepress/dist/
