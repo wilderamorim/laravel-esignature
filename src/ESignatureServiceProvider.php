@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ElePHPant\ESignature;
 
+use ElePHPant\ESignature\Data\DumpCasters;
 use Illuminate\Support\ServiceProvider;
 
 final class ESignatureServiceProvider extends ServiceProvider
@@ -14,6 +15,9 @@ final class ESignatureServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(self::CONFIG, 'esignature');
         $this->app->singleton(ESignatureManager::class);
+
+        // Here and not in boot(), so a dump() in the registration of another provider is masked too.
+        DumpCasters::register();
     }
 
     public function boot(): void
