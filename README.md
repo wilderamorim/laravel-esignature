@@ -4,6 +4,8 @@
 [![License](https://img.shields.io/badge/license-MIT-0f766e.svg)](LICENSE)
 ![Status](https://img.shields.io/badge/status-in%20development-b45309.svg)
 
+![A form with three copies under it: the signature written on the top sheet appears on every copy](.github/art/form.svg)
+
 Send a PDF for electronic signature from Laravel, follow who signed, download the result and receive webhooks,
 through one API for more than one provider. It starts with the Brazilian ones.
 
