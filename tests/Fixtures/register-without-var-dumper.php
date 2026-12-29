@@ -8,6 +8,9 @@ use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
 use Symfony\Component\VarDumper\Cloner\AbstractCloner;
 
+// What PHP reports while loading an old dependency is not the answer of this script.
+ini_set('display_errors', 'stderr');
+
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 
 // The package is installed where symfony/var-dumper is not: its classes cannot be loaded.

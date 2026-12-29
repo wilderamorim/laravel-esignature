@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Facade;
 
 /**
  * @method static \ElePHPant\ESignature\Contracts\Driver connection(?string $name = null)
- * @method static \ElePHPant\ESignature\Contracts\Driver build(array<string, mixed> $config, string $name = 'on-demand')
+ * @method static \ElePHPant\ESignature\Contracts\Driver build(mixed[] $config, string $name = 'on-demand')
  * @method static \ElePHPant\ESignature\ESignatureManager extend(string $driver, \Closure $factory)
  * @method static void validate(\ElePHPant\ESignature\Data\SignatureRequest $request)
  * @method static \ElePHPant\ESignature\Data\Submission submit(\ElePHPant\ESignature\Data\SignatureRequest $request)

@@ -24,7 +24,7 @@ class ESignatureManager
     /** @var array<string, Driver> */
     private array $connections = [];
 
-    /** @var array<string, Closure(Application, array<string, mixed>, string): Driver> */
+    /** @phpstan-var array<string, Closure(Application, array<string, mixed>, string): Driver> */
     private array $factories = [];
 
     public function __construct(private readonly Application $app) {}
@@ -67,7 +67,7 @@ class ESignatureManager
     }
 
     /**
-     * @param  Closure(Application, array<string, mixed>, string): Driver  $factory
+     * @phpstan-param  Closure(Application, array<string, mixed>, string): Driver  $factory
      */
     public function extend(string $driver, Closure $factory): static
     {
