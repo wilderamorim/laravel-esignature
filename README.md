@@ -58,13 +58,24 @@ real sandboxes, and the design takes them into account:
 
 ## Providers
 
-| Provider | Version | State |
-|---|---|---|
-| [Autentique](https://www.autentique.com.br) | 0.1 | In development |
-| [D4Sign](https://d4sign.com.br) | 0.2 | Researched and tried in the sandbox |
-| Others | after 0.2 | A third provider comes before 1.0, to prove the design |
+| Provider | Country | Version | State |
+|---|---|---|---|
+| [Autentique](https://www.autentique.com.br) | Brazil | 0.1 | In development |
+| [D4Sign](https://d4sign.com.br) | Brazil | 0.2 | Not implemented yet (researched and tried in the sandbox) |
+| [Clicksign](https://www.clicksign.com) | Brazil | To be decided | Not implemented |
+| [ZapSign](https://zapsign.com.br) | Brazil | To be decided | Not implemented |
+| [DocuSign](https://www.docusign.com) | United States | To be decided | Not implemented |
+| [Dropbox Sign](https://sign.dropbox.com) | United States | To be decided | Not implemented |
+| [Adobe Acrobat Sign](https://www.adobe.com/acrobat/business/sign.html) | United States | To be decided | Not implemented |
+| [PandaDoc](https://www.pandadoc.com) | United States | To be decided | Not implemented |
+| [signNow](https://www.signnow.com) | United States | To be decided | Not implemented |
+| [Yousign](https://yousign.com) | France | To be decided | Not implemented |
+| [Universign](https://www.universign.com) | France | To be decided | Not implemented |
+| [ValidSign](https://www.validsign.eu) | Netherlands | To be decided | Not implemented |
 
-You will also be able to register your own driver with `ESignature::extend()`.
+Autentique comes first and D4Sign second. The order of the others is not a promise, and a third provider comes before 1.0.
+
+Registering your own driver with `ESignature::extend()` is also planned.
 
 ## Where version 0.1 stands
 
