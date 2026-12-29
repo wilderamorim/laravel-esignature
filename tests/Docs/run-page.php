@@ -13,6 +13,9 @@ use function Orchestra\Testbench\container;
  * same names.
  */
 
+// What PHP reports while loading an old dependency must not be taken for what an example printed.
+ini_set('display_errors', 'stderr');
+
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 
 $application = container(options: ['load_environment_variables' => false])->createApplication();
