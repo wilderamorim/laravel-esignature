@@ -74,3 +74,12 @@ test('dump() and dd() of a Laravel application are masked', function (string $he
         ->and($text)->toContain('contract.pdf', '********');
     assertHidden($text, [...SIGNER_SECRETS, '%PDF-secret-contents']);
 })->with(['dump', 'dd'])->with(['cloner of Laravel' => false, 'cloner of VarDumper' => 'cli']);
+
+test('dump() of a web request of a Laravel application is masked', function (): void {
+    $process = new Process([PHP_BINARY, __DIR__.'/../Fixtures/dump-secrets-html.php'], env: ['VAR_DUMPER_FORMAT' => false]);
+    $process->mustRun();
+    $text = $process->getOutput();
+
+    expect($text)->toContain('<pre', 'contract.pdf', '********');
+    assertHidden($text, [...SIGNER_SECRETS, '%PDF-secret-contents']);
+});
