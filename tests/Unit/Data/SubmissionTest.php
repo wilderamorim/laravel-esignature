@@ -84,3 +84,13 @@ test('an array with a key left out is refused, even where null is accepted', fun
 
     expect(fn (): Submission => Submission::fromArray($data))->toThrow(InvalidRequest::class, $key);
 })->with(['id', 'connection', 'title', 'document_hashes', 'started_at', 'remote_id', 'last_step', 'completed']);
+
+test('a start date that does not exist or holds a null byte is refused', function (string $startedAt): void {
+    $data = ['started_at' => $startedAt] + submission()->toArray();
+
+    expect(fn (): Submission => Submission::fromArray($data))->toThrow(InvalidRequest::class, 'started_at');
+})->with([
+    'null byte' => ["2030-01-02T03:04:05.123456-03:00\0"],
+    'day that does not exist' => ['2030-02-31T03:04:05.123456-03:00'],
+    'hour that does not exist' => ['2030-01-02T25:04:05.123456-03:00'],
+]);

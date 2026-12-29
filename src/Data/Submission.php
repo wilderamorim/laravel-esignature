@@ -76,8 +76,7 @@ final readonly class Submission
     public static function fromArray(array $data): self
     {
         $hashes = self::hashes($data['document_hashes'] ?? null);
-        $startedAt = $data['started_at'] ?? null;
-        $startedAt = is_string($startedAt) ? DateTimeImmutable::createFromFormat(self::DATE_FORMAT, $startedAt) : false;
+        $startedAt = self::date($data['started_at'] ?? null);
         $remoteId = array_key_exists('remote_id', $data) ? $data['remote_id'] : throw self::invalid('remote_id');
         $lastStep = array_key_exists('last_step', $data) ? $data['last_step'] : throw self::invalid('last_step');
         $completed = $data['completed'] ?? null;
@@ -87,7 +86,7 @@ final readonly class Submission
             is_string($data['connection'] ?? null) ? $data['connection'] : throw self::invalid('connection'),
             is_string($data['title'] ?? null) ? $data['title'] : throw self::invalid('title'),
             $hashes,
-            $startedAt !== false ? $startedAt : throw self::invalid('started_at'),
+            $startedAt,
             $remoteId === null || is_string($remoteId) ? $remoteId : throw self::invalid('remote_id'),
             $lastStep === null || is_string($lastStep) ? $lastStep : throw self::invalid('last_step'),
             is_bool($completed) ? $completed : throw self::invalid('completed'),
@@ -120,6 +119,17 @@ final readonly class Submission
         $this->lastStep = $submission->lastStep;
         $this->completed = $submission->completed;
         $this->remote = null;
+    }
+
+    private static function date(mixed $value): DateTimeImmutable
+    {
+        // A null byte would make createFromFormat() throw a ValueError.
+        $date = is_string($value) && ! str_contains($value, "\0")
+            ? DateTimeImmutable::createFromFormat(self::DATE_FORMAT, $value)
+            : false;
+
+        // A day or an hour that does not exist is only a warning, and rolls over to another date.
+        return $date !== false && DateTimeImmutable::getLastErrors() === false ? $date : throw self::invalid('started_at');
     }
 
     /**

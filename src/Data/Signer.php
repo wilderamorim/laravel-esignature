@@ -7,6 +7,7 @@ namespace ElePHPant\ESignature\Data;
 use ElePHPant\ESignature\Enums\DeliveryChannel;
 use ElePHPant\ESignature\Enums\Role;
 use ElePHPant\ESignature\Exceptions\InvalidRequest;
+use SensitiveParameter;
 
 final readonly class Signer
 {
@@ -14,9 +15,13 @@ final readonly class Signer
      * @throws InvalidRequest when name, email and phone are all empty
      */
     public function __construct(
+        #[SensitiveParameter]
         public ?string $name = null,
+        #[SensitiveParameter]
         public ?string $email = null,
+        #[SensitiveParameter]
         public ?string $phone = null,            // E.164
+        #[SensitiveParameter]
         public ?string $cpf = null,
         public Role $role = Role::Sign,
         public ?DeliveryChannel $channel = null, // inferred by the driver

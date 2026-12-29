@@ -55,4 +55,9 @@ echo json_encode([
 }
 ```
 
-`serialize()` leaves out the raw answer and, in a submission, everything read from the provider. A serialized `RemoteRequest` or `SignerState` still holds the signers and their signing links, so treat queue payloads as sensitive.
+`serialize()` leaves out the raw answer and, in a submission, everything read from the provider. Other objects keep what they hold:
+
+- a serialized `Signer` or `SignatureRequest` carries the personal data of the signers, and the request carries the contents of a document made with `fromContents()`;
+- a serialized `SignerState` carries the personal data and the signing link of that signer, and a `RemoteRequest` carries all of its signer states.
+
+Treat queue payloads as sensitive.

@@ -152,8 +152,8 @@ try {
 | `DeliveryChannel::Sms` | `sms` |
 | `DeliveryChannel::Link` | `link` |
 
-Um caso estar nesta lista não significa que todo driver o aceita. WhatsApp e SMS não foram testados, então o primeiro driver deve recusá-los.
+Um caso estar nesta lista não significa que todo driver o aceite. WhatsApp e SMS não foram testados, então o primeiro driver deve recusá-los.
 
 ## Dado pessoal
 
-O signatário guarda dado pessoal. `var_dump()` e `print_r()` mascaram esse dado, mas outras ferramentas não. Veja [Limitações](./limitations#dado-pessoal-fora-do-var-dump-e-do-print-r) antes de registrar em log ou despejar esses objetos.
+O signatário guarda dado pessoal. `var_dump()` e `print_r()` mascaram esse dado, mas outras ferramentas não. Veja [Limitações](./limitations#dado-pessoal-fora-do-var-dump-e-do-print-r) antes de registrar em log ou inspecionar com dump esses objetos.

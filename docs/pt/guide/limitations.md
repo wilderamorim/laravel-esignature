@@ -55,4 +55,9 @@ echo json_encode([
 }
 ```
 
-O `serialize()` deixa de fora a resposta crua e, numa submissão, tudo o que foi lido do provedor. Um `RemoteRequest` ou `SignerState` serializado ainda carrega os signatários e os links de assinatura, então trate o payload da fila como sensível.
+O `serialize()` deixa de fora a resposta crua e, numa submissão, tudo o que foi lido do provedor. Os outros objetos mantêm o que guardam:
+
+- um `Signer` ou `SignatureRequest` serializado leva o dado pessoal dos signatários, e o pedido leva o conteúdo de um documento criado com `fromContents()`;
+- um `SignerState` serializado leva o dado pessoal e o link de assinatura daquele signatário, e um `RemoteRequest` leva todos os estados de signatário dele.
+
+Trate o payload da fila como sensível.

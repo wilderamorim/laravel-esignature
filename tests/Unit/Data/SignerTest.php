@@ -37,3 +37,22 @@ test('a dump masks the personal data and keeps the rest', function (): void {
     expect($signer->__debugInfo())->toMatchArray(['name' => '********', 'order' => 2, 'role' => Role::Sign])
         ->and((new Signer(name: 'Ann'))->__debugInfo()['email'])->toBeNull();
 });
+
+test('the trace of a refused signer does not hold what was given', function (): void {
+    $previous = (string) ini_set('zend.exception_ignore_args', '0');
+
+    try {
+        new Signer(cpf: '11122233344');
+        Assert::fail('Nothing was thrown.');
+    } catch (InvalidRequest $exception) {
+        $arguments = $exception->getTrace()[0]['args'] ?? [];
+
+        expect($arguments)->not->toBeEmpty();
+
+        foreach ($arguments as $argument) {
+            expect($argument)->not->toBe('11122233344');
+        }
+    } finally {
+        ini_set('zend.exception_ignore_args', $previous);
+    }
+});
