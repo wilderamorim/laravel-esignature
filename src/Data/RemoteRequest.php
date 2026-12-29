@@ -50,7 +50,9 @@ final readonly class RemoteRequest
     }
 
     /**
-     * @param array{
+     * @param  array<mixed>  $data
+     *
+     * @phpstan-param array{
      *     reference: RequestReference,
      *     title: ?string,
      *     status: Status,
