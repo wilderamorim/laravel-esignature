@@ -77,3 +77,10 @@ test('an array that is not a submission is refused', function (string $key, mixe
     ['last_step', false],
     ['completed', 'no'],
 ]);
+
+test('an array with a key left out is refused, even where null is accepted', function (string $key): void {
+    $data = submission()->toArray();
+    unset($data[$key]);
+
+    expect(fn (): Submission => Submission::fromArray($data))->toThrow(InvalidRequest::class, $key);
+})->with(['id', 'connection', 'title', 'document_hashes', 'started_at', 'remote_id', 'last_step', 'completed']);

@@ -78,8 +78,8 @@ final readonly class Submission
         $hashes = self::hashes($data['document_hashes'] ?? null);
         $startedAt = $data['started_at'] ?? null;
         $startedAt = is_string($startedAt) ? DateTimeImmutable::createFromFormat(self::DATE_FORMAT, $startedAt) : false;
-        $remoteId = $data['remote_id'] ?? null;
-        $lastStep = $data['last_step'] ?? null;
+        $remoteId = array_key_exists('remote_id', $data) ? $data['remote_id'] : throw self::invalid('remote_id');
+        $lastStep = array_key_exists('last_step', $data) ? $data['last_step'] : throw self::invalid('last_step');
         $completed = $data['completed'] ?? null;
 
         return new self(

@@ -48,7 +48,8 @@ final readonly class Document
     public function contents(): string
     {
         $contents = match ($this->source) {
-            'path' => is_file($this->path) && is_readable($this->path) ? file_get_contents($this->path) : false,
+            // The file can still go away after the checks: the warning would skip the InvalidRequest below.
+            'path' => is_file($this->path) && is_readable($this->path) ? @file_get_contents($this->path) : false,
             'disk' => $this->fromStorage(),
             default => $this->contents,
         };
