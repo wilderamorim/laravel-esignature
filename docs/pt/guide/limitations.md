@@ -7,7 +7,7 @@ description: O que o Laravel eSignature não faz e o que ainda não foi verifica
 Esta página lista o que o pacote não faz e o que não foi verificado.
 
 ::: warning Em desenvolvimento
-Nada foi publicado ainda. Os tipos públicos existem, mas não há driver, então nada pode ser enviado.
+Nada foi publicado ainda. Os tipos públicos e o [fake para testes](./testing) existem, mas não há driver de provedor, então nada pode ser enviado.
 :::
 
 ## Fora da versão 0.1

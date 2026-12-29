@@ -143,7 +143,7 @@ The driver of the connection "on-demand" is not registered.
 
 ## Your own driver
 
-`ESignature::extend()` registers a driver by the name that the `driver` setting uses. Call it in the `boot()` method of a service provider. The function receives the application, the settings of the connection and its name.
+`ESignature::extend()` registers a driver by the name that the `driver` setting uses. Call it in the `boot()` method of a service provider. The function receives the application, the settings of the connection and its name. See [Custom drivers](./custom-driver) for the rules a driver follows and the suite that checks them.
 
 ```php
 use ElePHPant\ESignature\Contracts\Driver;
