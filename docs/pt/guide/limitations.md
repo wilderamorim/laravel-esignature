@@ -30,20 +30,27 @@ O pacote foi desenhado para registrar o SHA-256 dos bytes que você entrega a el
 
 O pacote não classifica a assinatura por nível jurídico e não afirma nada sobre a validade dela.
 
-## Dado pessoal fora do var_dump e do print_r
+## Dado pessoal em dumps e logs
 
-Signatários e estados de signatário mascaram dado pessoal e link de assinatura em `var_dump()` e `print_r()`, e o pedido remoto mascara a resposta crua do provedor. As propriedades públicas continuam com os valores reais, então outras ferramentas os mostram:
+`var_dump()`, `print_r()`, `dump()` e `dd()` mascaram o dado pessoal e o link de assinatura de signatários e estados de signatário, a resposta crua do provedor no pedido remoto e o conteúdo de um documento criado com `fromContents()`. No `dump()` e no `dd()`, quem faz isso é o service provider do pacote, que o Laravel registra sozinho.
 
-- `dump()` e `dd()`, que listam as propriedades públicas e privadas ao lado das mascaradas;
-- `var_export()`, `json_encode()` e qualquer log que use um deles.
+As propriedades públicas continuam com os valores reais, então outras formas de ler um objeto os mostram:
+
+- `var_export()`, `json_encode()` e qualquer log que use um deles;
+- `dump()` e `dd()` sem o service provider, por exemplo se você desligar a descoberta dele e não registrar;
+- uma ferramenta que mantenha o próprio cloner do VarDumper, criado antes de o provider do pacote rodar.
 
 ```php
 use ElePHPant\ESignature\Data\Signer;
+use Symfony\Component\VarDumper\Cloner\VarCloner;
+use Symfony\Component\VarDumper\Dumper\CliDumper;
 
 $signer = new Signer(email: 'ann@example.com');
+$dumped = (new CliDumper)->dump((new VarCloner)->cloneVar($signer), true); // what dump() and dd() show
 
 echo json_encode([
     'print_r shows the address' => str_contains(print_r($signer, true), 'ann@example.com'),
+    'dump shows the address' => str_contains((string) $dumped, 'ann@example.com'),
     'json_encode shows the address' => str_contains((string) json_encode($signer), 'ann@example.com'),
 ]);
 ```
@@ -51,6 +58,7 @@ echo json_encode([
 ```json
 {
     "print_r shows the address": false,
+    "dump shows the address": false,
     "json_encode shows the address": true
 }
 ```
