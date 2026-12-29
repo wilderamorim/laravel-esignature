@@ -10,6 +10,13 @@ const structuredData: Record<string, string> = JSON.parse(
   readFileSync(new URL('../parts/site.json', import.meta.url), 'utf8'),
 )
 
+function sidebar(prefix: string, using: string, requests: string, about: string, limitations: string): DefaultTheme.SidebarItem[] {
+  return [
+    { text: using, items: [{ text: requests, link: `${prefix}/guide/requests` }] },
+    { text: about, items: [{ text: limitations, link: `${prefix}/guide/limitations` }] },
+  ]
+}
+
 const search: DefaultTheme.LocalSearchOptions = {
   locales: {
     pt: {
@@ -69,6 +76,8 @@ export default defineConfig({
       lang: 'en-US',
       description: 'A unified electronic signature API for Laravel.',
       themeConfig: {
+        nav: [{ text: 'Guide', link: '/guide/requests' }],
+        sidebar: sidebar('', 'Using the package', 'Requests', 'Good to know', 'Limitations'),
         editLink: { pattern: `${repository}/edit/main/docs/:path`, text: 'Edit this page' },
         footer: { message: 'MIT License.', copyright: 'Wilder Amorim' },
         notFound: {
@@ -85,6 +94,8 @@ export default defineConfig({
       link: '/pt/',
       description: 'Uma API única de assinatura eletrônica para Laravel.',
       themeConfig: {
+        nav: [{ text: 'Guia', link: '/pt/guide/requests' }],
+        sidebar: sidebar('/pt', 'Usando o pacote', 'Pedidos', 'Vale saber', 'Limitações'),
         editLink: { pattern: `${repository}/edit/main/docs/:path`, text: 'Editar esta página' },
         footer: { message: 'Licença MIT.', copyright: 'Wilder Amorim' },
         outline: { level: [2, 3], label: 'Nesta página' },
