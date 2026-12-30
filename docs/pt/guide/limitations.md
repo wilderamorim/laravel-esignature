@@ -25,9 +25,9 @@ O `resume()` nunca adota um documento. Ele lê só a primeira página da busca, 
 ## Não verificado
 
 - O envio por WhatsApp e por SMS não foi testado.
-- Se o CPF enviado com o signatário é exigido de quem assina.
+- Não há garantia de que o CPF enviado com o signatário restrinja quem assina: num teste em sandbox, uma conta com outro CPF assinou. Signatário sem conta não foi testado.
 - Num documento sequencial, só o convite do primeiro signatário foi observado, não o do seguinte depois que ele assina.
-- Que o status de um documento assinado por todos é lido como `Completed` vem dos contadores e não foi visto.
+- O `Completed` vem dos contadores. Foi visto com um signatário, não com dois ou mais.
 - Que o limite de requisições recusa uma criação antes de fazer qualquer coisa.
 
 ## Integridade do arquivo

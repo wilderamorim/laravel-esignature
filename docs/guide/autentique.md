@@ -87,7 +87,7 @@ channel:whatsapp
 
 `expiresAt()` is sent as the deadline, in UTC. In the sandbox, after the deadline the signing page said that the document did not exist, so the signer could not sign. `find()` still returned the document, as `Expired`.
 
-A `cpf` is sent with the signer, digits only. Whether Autentique then requires that CPF to sign is not verified. Do not rely on it as identity proof.
+A `cpf` is sent with the signer, digits only. **There is no guarantee that it restricts who can sign.** In a sandbox test on 2026-12-30, a person logged in to an Autentique account with another CPF saved signed a document created with it. A signer without an account was not tested. Do not use it to check identity.
 
 ## Reading
 

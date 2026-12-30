@@ -69,7 +69,7 @@ final class ResponseMapper
             return Status::Unknown;
         }
 
-        // Derived from the counters; not yet seen with a real document signed by everyone (pending test P2).
+        // Derived from the counters. Seen with one signer, not yet with two or more (pending test P2).
         if ($signed >= $signatures) {
             return Status::Completed;
         }

@@ -25,9 +25,9 @@ Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, r
 ## Not verified
 
 - Delivery by WhatsApp and by SMS has not been tested.
-- Whether a CPF sent with a signer is required of whoever signs.
+- A CPF sent with a signer is not guaranteed to restrict who signs: in one sandbox test, an account with another CPF signed. A signer without an account was not tested.
 - In a sortable document, only the invitation of the first signer was observed, not the next one after it signs.
-- That the status of a document signed by everyone reads as `Completed` is derived from its counters and has not been seen.
+- `Completed` is derived from the counters. It was seen with one signer, not with two or more.
 - That a rate limit refuses a creation before doing anything.
 
 ## File integrity

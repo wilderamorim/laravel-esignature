@@ -87,7 +87,7 @@ O `order` torna o documento sequencial. No sandbox, em 29/12/2026, só o primeir
 
 O `expiresAt()` vai como prazo, em UTC. No sandbox, depois do prazo a página de assinatura disse que o documento não existia, então o signatário não conseguiu assinar. O `find()` continuou a devolver o documento, como `Expired`.
 
-O `cpf` vai junto do signatário, só os dígitos. Se a Autentique passa a exigir aquele CPF para assinar não foi verificado. Não conte com ele como prova de identidade.
+O `cpf` vai junto do signatário, só os dígitos. **Não há garantia de que ele restrinja quem pode assinar.** Num teste em sandbox, em 30/12/2026, uma pessoa logada numa conta Autentique com outro CPF salvo assinou um documento criado com ele. Signatário sem conta não foi testado. Não o use para conferir identidade.
 
 ## Leitura
 
