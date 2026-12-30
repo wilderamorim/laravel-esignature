@@ -130,7 +130,9 @@ foreach (ESignature::submit($byPhone)->remote->signers as $signer) {
 ["signer-2",null,null]
 ```
 
-**Give a `name` and store `SignerState::$id`.** A signer by phone comes back without email, the provider returns no phone and there is no signing link: if the message does not arrive, you have no link to send instead. `resume()` compares the channel and the name. A request with a name and a phone together has not been sent to the sandbox yet, so whether Autentique accepts it and returns the name has not been observed. If `resume()` offers no candidate for such a request, check the panel before you submit again.
+**Store `SignerState::$id`.** The provider returns no phone and there is no signing link for a signer by phone: if the message does not arrive, you have no link to send instead. Autentique does not fill in an email from what you sent, but when you read the request `SignerState::$email` may carry the email of the account of the signer; in the sandbox it was empty. `resume()` compares the channel and the name. A request with a name and a phone together has not been sent to the sandbox, so it is not known whether Autentique accepts it or returns the name. If `resume()` offers no candidate, check the panel before you submit again.
+
+Limiting and authorizing this sending is the job of your application: who may send, how often and to which numbers. The package checks only the shape of the number, and each message goes to whoever owns it and spends credit of your account.
 
 In [webhooks](./webhooks), `signer->name` and `signer->email` come only from the user account of the signer. They may be missing or differ from what you sent, so match by `signer->id`.
 
