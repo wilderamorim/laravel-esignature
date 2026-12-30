@@ -131,7 +131,8 @@ You can register your own driver with `ESignature::extend()` and check it with `
 | Receive webhooks | Yes |
 | Fake for your tests | Yes |
 
-Still to do before the release: a security review and the release itself. Out of 0.1 on purpose: cancelling,
+Still to do: the release itself. [Security](docs/guide/security.md) says what your application has to protect, and
+[SECURITY.md](SECURITY.md) how to report a vulnerability. Out of 0.1 on purpose: cancelling,
 reminders, templates, field positioning, embedded signing and ICP-Brasil certificates.
 [Limitations](docs/guide/limitations.md) also lists what was not verified.
 
