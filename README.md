@@ -8,8 +8,8 @@
 
 ![A form with three copies under it: the signature written on the top sheet appears on every copy](.github/art/form.svg)
 
-Send a PDF for electronic signature from Laravel, follow who signed, download the result and receive webhooks,
-through one API for more than one provider. It starts with the Brazilian ones.
+Send a PDF for electronic signature through Autentique from Laravel. Track who signed, download the files
+and receive webhooks. Autentique is the only built-in driver in version 0.1.
 
 > **Nothing is released yet.** Version 0.1 is implemented in this repository, but there is no tag and no package
 > on Packagist.
@@ -26,12 +26,20 @@ composer require elephpant/laravel-esignature
 php artisan vendor:publish --tag=esignature-config
 ```
 
-Then put your [Autentique](https://www.autentique.com.br) token in `.env`:
+Create a token in your [Autentique](https://www.autentique.com.br) account and add these settings to your application’s `.env` file.
 
 ```ini
+ESIGNATURE_CONNECTION=autentique
 AUTENTIQUE_TOKEN=your-token
 AUTENTIQUE_SANDBOX=true
+AUTENTIQUE_MAX_DOWNLOAD_BYTES=20971520
+AUTENTIQUE_WEBHOOK_SECRET_DOCUMENT=
+AUTENTIQUE_WEBHOOK_SECRET_SIGNATURE=
 ```
+
+`ESIGNATURE_CONNECTION` selects the default connection (`autentique`). The optional download limit defaults to 20 MiB (20,971,520 bytes) per file.
+
+Leave both secrets blank if you do not use [webhooks](docs/guide/webhooks.md). To receive them, set the secret for each endpoint you register and enable `webhooks.enabled` in `config/esignature.php`.
 
 `AUTENTIQUE_SANDBOX` is required and has no default, so that forgetting it cannot create a real, billed document.
 A sandbox document is still delivered to its signers: use addresses of your own.

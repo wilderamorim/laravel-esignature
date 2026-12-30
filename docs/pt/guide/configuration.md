@@ -22,7 +22,7 @@ O comando cria o `config/esignature.php` com o conteúdo abaixo. Tokens e segred
 
 <<< ../../../config/esignature.php
 
-As opções da conexão `autentique` estão explicadas em [Autentique](./autentique#opcoes). `reconcile_skew`, `webhook` e `webhooks` ainda não são lidas: são de recursos que chegam mais adiante na versão 0.1.
+`ESIGNATURE_CONNECTION` escolhe a conexão padrão. Na [Autentique](./autentique#opcoes), `reconcile_skew` define quantos segundos de diferença entre relógios o `resume()` tolera. Cada conexão tem seus próprios segredos em `webhook.secrets`. A chave `webhooks` na raiz da configuração controla o registro da [rota](./webhooks), o caminho e os middlewares.
 
 ## Conexões
 

@@ -95,7 +95,7 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
 - sinks: the multipart body and its headers
 
 ### S4 Reading, download and resume
-- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/Reconciler.php`, `src/Drivers/*/Requests/**`
+- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/Reconciler.php`, `src/Drivers/*/DownloadBuffer.php`, `src/Drivers/*/Requests/**`
 - reached by: P1, P2, P3, P4
 - input: a reference or a stored submission of the application; the document and the file addresses of the provider
 - invariants:
@@ -107,6 +107,8 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   - I3 `resume()` never creates a document and never adopts one. Enforced: `AutentiqueDriver` `resume`.
   - I4 A request is not reported as completed from missing counters. Enforced: `ResponseMapper` `status`.
   - I5 A list that cannot be read is not an empty list. Enforced: `Client` `search`.
+  - I6 The download sink rejects a declared or actual file size above the connection limit during transfer.
+    Enforced: `Client` and `DownloadBuffer`.
 - sinks: the HTTP request to the file address, the returned file, the candidates
 
 ### S5 Webhooks

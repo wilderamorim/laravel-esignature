@@ -26,7 +26,9 @@ Eles continuam em texto puro na configuração da sua aplicação: o `config('es
 
 ## Links de assinatura
 
-O `SignerState::$signingUrl` abre a página de assinatura daquele signatário, onde o documento pode ser lido, e o provedor pode não pedir login. Trate como senha: entregue só àquele signatário e não coloque em log, ferramenta de análise ou chamado de suporte.
+Entregue o `SignerState::$signingUrl` só ao signatário. Não coloque links de assinatura em logs, ferramentas de análise ou chamados de suporte.
+
+No sandbox da Autentique em 30/12/2026, quem recebeu um link sem contato precisou se identificar antes de ver o documento. Já o convite por WhatsApp abriu sem login e mostrou o nome do signatário, com CPF e data de nascimento mascarados. Mantenha o link do convite em segredo.
 
 O dump do estado de um signatário mascara o link, e uma `Submission` serializada não o carrega. Um `SignerState` ou um `RemoteRequest` serializado carrega, e o `json_encode()` mostra.
 

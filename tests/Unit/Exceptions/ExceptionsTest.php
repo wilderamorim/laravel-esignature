@@ -5,6 +5,7 @@ declare(strict_types=1);
 use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Enums\Artifact;
 use ElePHPant\ESignature\Exceptions\ArtifactNotAvailable;
+use ElePHPant\ESignature\Exceptions\DownloadTooLarge;
 use ElePHPant\ESignature\Exceptions\ESignatureException;
 use ElePHPant\ESignature\Exceptions\InvalidConfiguration;
 use ElePHPant\ESignature\Exceptions\InvalidRequest;
@@ -40,6 +41,7 @@ test('an exception carries its public data and nothing chained', function (ESign
         ['reference' => new RequestReference('autentique', 'a')],
     ],
     'artifact' => [fn () => new ArtifactNotAvailable('Message', Artifact::Signed, 'autentique'), ['artifact' => Artifact::Signed]],
+    'download' => [fn () => new DownloadTooLarge('Message', 100, 'autentique'), ['maxBytes' => 100]],
     'webhook' => [fn () => new InvalidWebhook('Message', 'autentique'), []],
 ]);
 
@@ -52,7 +54,7 @@ test('an explicit connection wins over the one of the data', function (): void {
 test('each exception declares its own constructor, and a partial submission does not exist', function (): void {
     $files = glob(dirname(__DIR__, 3).'/src/Exceptions/*.php') ?: [];
 
-    expect($files)->toHaveCount(12);
+    expect($files)->toHaveCount(13);
 
     foreach ($files as $file) {
         /** @var class-string $class */
