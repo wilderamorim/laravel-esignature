@@ -10,18 +10,28 @@ use ElePHPant\ESignature\Contracts\DriverOptions;
 
 final readonly class SignatureRequest
 {
+    /** @var list<Document> */
+    public array $documents;
+
+    /** @var list<Signer> */
+    public array $signers;
+
     /**
-     * @param  list<Document>  $documents
-     * @param  list<Signer>  $signers
+     * @param  array<Document>  $documents
+     * @param  array<Signer>  $signers
      */
     public function __construct(
         public string $title,
-        public array $documents = [],
-        public array $signers = [],
+        array $documents = [],
+        array $signers = [],
         public ?string $message = null,
         public ?DateTimeImmutable $expiresAt = null,
         public ?DriverOptions $options = null,
-    ) {}
+    ) {
+        // Drivers read them by position, and a filtered array keeps the keys it had.
+        $this->documents = array_values($documents);
+        $this->signers = array_values($signers);
+    }
 
     public static function make(string $title): self
     {

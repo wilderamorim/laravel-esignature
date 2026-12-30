@@ -24,8 +24,9 @@ function refusal(int $status, mixed $body = null, mixed $retryAfter = null): ?ES
 function refused(string $class, int $status, mixed $body = null, mixed $retryAfter = null): ESignatureException
 {
     $exception = refusal($status, $body, $retryAfter);
-    assert($exception instanceof $class, "Expected {$class}.");
+    expect($exception)->toBeInstanceOf($class);
 
+    /** @var T $exception */
     return $exception;
 }
 
@@ -33,6 +34,9 @@ test('an answer that proves nothing is not a refusal', function (int $status, mi
     expect(refusal($status, $body))->toBeNull();
 })->with([
     'server error' => [500, null],
+    'request timeout' => [408, null],
+    'client closed request' => [499, null],
+    'request timeout with a validation body' => [408, Payloads::invalid(['file' => ['required']])],
     'server error with a validation body' => [502, Payloads::invalid(['file' => ['required']])],
     'redirect' => [302, null],
     'redirect with errors' => [300, ['errors' => [['message' => 'unauthorized']]]],
@@ -65,7 +69,7 @@ test('another 4xx is a rejection', function (int $status): void {
     expect($exception->httpStatus)->toBe($status)
         ->and($exception->codes)->toBe([])
         ->and($exception->connection)->toBe('autentique');
-})->with([400, 404, 422, 499]);
+})->with([400, 404, 409, 422, 498]);
 
 test('the validation category gives the errors by field', function (): void {
     $exception = refused(InvalidRequest::class, 200, Payloads::invalid([

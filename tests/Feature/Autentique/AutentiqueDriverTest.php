@@ -100,8 +100,9 @@ function failure(Closure $call, string $class = ESignatureException::class): ESi
         // Nothing of the HTTP layer, the token or the address leaves the driver.
         expect($exception->getPrevious())->toBeNull();
         assertHidden($exception->getMessage(), [TOKEN, 'https://']);
-        assert($exception instanceof $class, $exception::class);
+        expect($exception)->toBeInstanceOf($class);
 
+        /** @var T $exception */
         return $exception;
     }
 
@@ -244,6 +245,22 @@ test('nothing is sent when a listener of SubmissionStarted fails', function (): 
     $sent->assertNothingSent();
 });
 
+test('a listener of SubmissionStepCompleted that fails makes submit() fail with the document already created', function (): void {
+    $mock = answer(Payloads::created());
+    Event::listen(SubmissionStepCompleted::class, static fn () => throw new RuntimeException('not stored'));
+
+    expect(fn () => autentique()->submit(agreement()))->toThrow(RuntimeException::class, 'not stored');
+    $mock->assertSentCount(1);
+});
+
+test('a document list without the key 0 is sent', function (): void {
+    answer(Payloads::created());
+    $documents = array_filter([null, Document::fromContents('%PDF-1.7 contract', 'contract.pdf')]);
+    $request = new SignatureRequest('Agreement', $documents, [new Signer(email: 'ann@example.com')]);
+
+    expect(autentique()->submit($request)->remoteId)->toBe('document-1');
+});
+
 test('an id in the answer is a success, whatever else it says', function (int $status): void {
     answer(Payloads::created() + ['errors' => [['message' => 'unauthorized']]], $status);
 
@@ -292,6 +309,8 @@ test('an answer that proves nothing leaves the outcome unknown, with one call on
 })->with([
     'server error' => ['', 500],
     'gateway timeout' => ['<html></html>', 504],
+    'request timeout' => ['', 408],
+    'client closed request' => ['', 499],
     'redirect' => ['', 302],
     'unreadable body' => ['<html></html>', 200],
     'empty answer' => [[], 200],

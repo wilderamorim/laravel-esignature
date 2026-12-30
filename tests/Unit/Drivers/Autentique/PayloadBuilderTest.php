@@ -93,6 +93,26 @@ test('an order makes the document sortable and sorts the signers', function (): 
         ->and(array_column((array) $variables['signers'], 'email'))->toBe(['first@example.com', 'second@example.com', 'third@example.com']);
 });
 
+test('signers without sequential keys keep their order and go as a list', function (): void {
+    $signers = array_filter([
+        null,
+        new Signer(email: 'second@example.com', order: 2),
+        new Signer(email: 'first@example.com', order: 1),
+    ]);
+
+    $variables = variables(new SignatureRequest('Agreement', signers: $signers));
+
+    expect($variables['document'])->toBe(['name' => 'Agreement', 'sortable' => true])
+        ->and(array_is_list((array) $variables['signers']))->toBeTrue()
+        ->and(array_column((array) $variables['signers'], 'email'))->toBe(['first@example.com', 'second@example.com']);
+});
+
+test('signers without sequential keys and without order go as a list', function (): void {
+    $signers = array_filter([null, new Signer(email: 'ann@example.com')]);
+
+    expect(array_is_list((array) variables(new SignatureRequest('Agreement', signers: $signers))['signers']))->toBeTrue();
+});
+
 test('each role has its action', function (Role $role, string $action): void {
     $request = SignatureRequest::make('Agreement')->signer(new Signer(email: 'ann@example.com', role: $role));
 

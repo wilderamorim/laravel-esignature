@@ -35,7 +35,8 @@ final class ErrorMapper
         $codes = $this->codes($errors);
 
         return match (true) {
-            $status >= 500 => null,
+            // A timeout (408) or a closed connection (499) does not say that the upload was not processed.
+            $status >= 500, $status === 408, $status === 499 => null,
             $status === 429 => new RateLimited(
                 'Autentique limits the rate of requests. Try again later.',
                 is_string($retryAfter) && ctype_digit($retryAfter) ? (int) $retryAfter : null,
