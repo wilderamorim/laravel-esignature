@@ -7,7 +7,7 @@ description: Configure Laravel eSignature connections, build one at run time for
 A connection is a name, a driver and the settings of that driver, such as a token. Your application can use the connections of its configuration file or build one while it runs.
 
 ::: warning In development
-Nothing is released yet, and the Autentique driver does not exist. The outputs on this page come from a stand-in driver registered under its name.
+Nothing is released yet. The outputs on this page come from a stand-in driver registered under the name `autentique`, so that no provider is needed to run them.
 :::
 
 ## Publish the file
@@ -22,7 +22,7 @@ This creates `config/esignature.php` with the content below. Tokens and secrets 
 
 <<< ../../config/esignature.php
 
-The package does not read these settings yet, apart from `default`, `connections` and the `driver` of each connection. The others belong to the Autentique driver and to the webhook route, which come later in version 0.1.
+The settings of the `autentique` connection are explained in [Autentique](./autentique#settings). `reconcile_skew`, `webhook` and `webhooks` are not read yet: they belong to features that come later in version 0.1.
 
 ## Connections
 
@@ -31,7 +31,7 @@ use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Facades\ESignature;
 use ElePHPant\ESignature\Tests\Fixtures\FixtureDriver;
 
-// The Autentique driver does not exist yet: a stand-in answers for it.
+// A stand-in answers for the Autentique driver.
 ESignature::extend('autentique', function ($app, array $config, string $name) {
     return new FixtureDriver($name, $config);
 });

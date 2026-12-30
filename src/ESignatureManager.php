@@ -10,6 +10,7 @@ use ElePHPant\ESignature\Data\RemoteRequest;
 use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Submission;
+use ElePHPant\ESignature\Drivers\Autentique\AutentiqueDriver;
 use ElePHPant\ESignature\Enums\Artifact;
 use ElePHPant\ESignature\Exceptions\InvalidConfiguration;
 use Illuminate\Contracts\Foundation\Application;
@@ -27,7 +28,14 @@ class ESignatureManager
     /** @phpstan-var array<string, Closure(Application, array<string, mixed>, string): Driver> */
     private array $factories = [];
 
-    public function __construct(private readonly Application $app) {}
+    public function __construct(private readonly Application $app)
+    {
+        // The drivers of the package. Set here and not with extend(), which the fake overrides.
+        $this->factories['autentique'] = static function (Application $app, #[SensitiveParameter] array $config, string $name): Driver {
+            /** @var array<string, mixed> $config */
+            return new AutentiqueDriver($name, $config);
+        };
+    }
 
     /**
      * The driver of a connection of the configuration, made once for each name.

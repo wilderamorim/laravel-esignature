@@ -1,0 +1,83 @@
+# Threat model: elephpant/laravel-esignature
+<!-- threat-model-format: 1 -->
+
+## System
+A Laravel package that sends PDF documents for electronic signature through a provider and reports their state. It is
+a library: it runs inside the application that installs it, with that application's configuration and permissions. The
+first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no database. `tests/`, `docs/`, `build/`,
+`bin/` and `.github/` are not shipped.
+
+## Principals
+- P1 Signer: a person invited to sign. Controls: the name, refusal reason and events that the provider reports about
+  them. Trusted for: nothing.
+- P2 End user of the application: whoever's data the application puts into a request. Controls: title, message, file
+  name, file contents, signer names, emails, phones and CPF. Trusted for: nothing.
+- P3 The provider and the network path to it. Controls: status codes, headers and bodies of the answers. Trusted for:
+  saying what it created, and nothing that reaches a message or a log.
+- P4 Application developer: chooses the configuration (token, sandbox flag, endpoint, limits), the listeners and any
+  global Saloon middleware. Trusted for: everything in their own application.
+
+## Assets
+- A1 The provider token and the webhook secrets: whoever holds the token reads and creates documents of the account.
+- A2 Personal data of signers and the contents of documents.
+- A3 Signing links and file addresses, which work without authentication.
+- A4 Money and legal effect: a duplicated or unintended real document is billed and notifies real people.
+
+## Wanted
+- W1 A second document created for one submission. Where: S1. Why: it is billed and notifies the signers again.
+- W2 An outcome that may have created a document reported as a refusal. Where: S1, S2. Why: the application then
+  submits again.
+- W3 A real document created when the sandbox was meant. Where: S3.
+- W4 The token, a secret, personal data or a signing link in an exception, a chained exception, an event, a serialized
+  object or a dump. Where: S1, S2, S3.
+- W5 The token or a document sent to a host other than the configured HTTPS endpoint. Where: S1, S3.
+
+## Not wanted
+- N1 What the application developer does on purpose with their own configuration or middleware, including a global
+  Saloon middleware that sees headers and bodies. Reason: trusted principal. Source: security guide.
+- N2 `var_export()`, `json_encode()` and reflection over objects that hold public data. Reason: documented limit.
+  Source: `docs/guide/limitations.md`.
+- N3 Serialized queue payloads holding the personal data of a `SignatureRequest` or `Signer`. Reason: documented
+  limit. Source: `docs/guide/limitations.md`.
+
+## Validation
+- V1 A finding names the input, the principal that controls it and the path to the harmful operation.
+- V2 Reproduce with a Pest test and `Saloon\Http\Faking\MockClient`: `docker compose run --rm php composer test`.
+
+## Surfaces
+### S1 Submission
+- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/AutentiqueConnector.php`, `src/Drivers/*/Requests/**`
+- reached by: P2, P3, P4
+- input: the request of the application; the answer of the provider
+- invariants:
+  - I1 A creation is sent once, with no retry and no redirect. Enforced: `AutentiqueConnector` `defaultConfig`.
+  - I2 No exception of the HTTP layer leaves the driver, chained or copied. Enforced: `Client` `createDocument`.
+  - I3 Nothing is sent before `SubmissionStarted` was dispatched and its listeners returned. Enforced:
+    `AutentiqueDriver` `submit`.
+  - I4 When in doubt the outcome is `UnknownOutcome`. Enforced: `Client` `createDocument`, `ErrorMapper` `refusal`.
+- sinks: the HTTP request with the token and the file
+
+### S2 Reading the answer
+- paths: `src/Drivers/*/ResponseMapper.php`, `src/Drivers/*/ErrorMapper.php`
+- reached by: P1, P3
+- input: decoded JSON of the answer
+- invariants:
+  - I1 No text of the provider reaches an exception unless it looks like a code. Enforced: `ErrorMapper` `codes`, `safe`.
+  - I2 A value of an unexpected type never raises. Enforced: `ResponseMapper`.
+- sinks: exception messages and public properties, data objects
+
+### S3 Configuration and validation
+- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/RequestValidator.php`, `src/Drivers/*/PayloadBuilder.php`, `src/ESignatureManager.php`, `config/**`
+- reached by: P2, P4
+- input: connection settings and the signature request
+- invariants:
+  - I1 A missing or unreadable `sandbox` is an error, never `false`. Enforced: `AutentiqueDriver` `sandbox`.
+  - I2 `sandbox` is sent with every creation. Enforced: `PayloadBuilder` `variables`.
+  - I3 The endpoint is HTTPS. Enforced: `AutentiqueDriver` `connector`.
+  - I4 A file name with control characters is refused. Enforced: `RequestValidator` `validate`.
+- sinks: the multipart body and its headers
+
+## Global invariants
+- G1 No dump shows the token or the webhook secrets. Enforced: `SensitiveParameterValue` in `AutentiqueDriver` and
+  `AutentiqueConnector`.
+- G2 No exception can be built with a previous throwable. Enforced: `tests/Arch/ArchitectureTest.php`.

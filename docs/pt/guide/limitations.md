@@ -7,7 +7,7 @@ description: O que o Laravel eSignature não faz e o que ainda não foi verifica
 Esta página lista o que o pacote não faz e o que não foi verificado.
 
 ::: warning Em desenvolvimento
-Nada foi publicado ainda. Os tipos públicos e o [fake para testes](./testing) existem, mas não há driver de provedor, então nada pode ser enviado.
+Nada foi publicado ainda. O driver da [Autentique](./autentique) envia documentos. O `resume()`, o `find()` e o `download()` dele lançam `UnsupportedFeature`, e ainda não há webhooks.
 :::
 
 ## Fora da versão 0.1
@@ -21,6 +21,11 @@ Nada foi publicado ainda. Os tipos públicos e o [fake para testes](./testing) e
 ## Não verificado
 
 - O envio por WhatsApp e por SMS não foi testado.
+- Se o prazo da Autentique impede alguém de assinar depois dele.
+- Se o CPF enviado com o signatário é exigido de quem assina.
+- Num documento sequencial, só o convite do primeiro signatário foi observado, não o do seguinte depois que ele assina.
+- Que o status de um documento assinado por todos é lido como `Completed` vem dos contadores e não foi visto.
+- Que o limite de requisições recusa uma criação antes de fazer qualquer coisa.
 
 ## Integridade do arquivo
 
