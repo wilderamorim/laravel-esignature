@@ -6,12 +6,14 @@ declare(strict_types=1);
 use PHPUnit\Runner\Version;
 
 /*
- * Infection runs Pest through its PHPUnit adapter, which needs three adjustments:
+ * Infection runs Pest through its PHPUnit adapter, which needs four adjustments:
  *
  * - it chooses the configuration to write by the version the binary prints, and Pest prints its own;
  * - the coverage of Pest names its test classes "P\Tests\...", while its JUnit report says "Tests\...";
  * - the JUnit report of Pest has paths relative to the project, and Infection reads them from its temporary folder,
  *   where no test file is found and every mutant would count as killed;
+ * - for a test written as a class, such as the contract suites, the JUnit report of Pest has a label instead of a
+ *   path. Infection asks for that file, Pest fails to find it and every mutant covered by the class counts as killed;
  * - it takes a mutant as escaped only when the exit code is zero and the output says "OK (" as PHPUnit does.
  */
 
@@ -45,8 +47,23 @@ register_shutdown_function(static function () use ($root, $reports): void {
     // Only read together with the exit code, which stays the one of Pest.
     fwrite(STDOUT, "\nOK (the exit code tells whether Pest passed)\n");
 
-    if (isset($reports['log-junit'])) {
+    if (isset($reports['log-junit']) && is_file($reports['log-junit'])) {
         $rewrite($reports['log-junit'], 'file="tests/', 'file="'.htmlspecialchars($root, ENT_QUOTES | ENT_XML1).'/tests/');
+
+        $report = new DOMDocument;
+        $report->load($reports['log-junit']);
+
+        foreach ((new DOMXPath($report))->query('//testsuite[@file] | //testcase[@file]') ?: [] as $node) {
+            $class = $node instanceof DOMElement ? $node->getAttribute($node->tagName === 'testcase' ? 'class' : 'name') : '';
+
+            // The classes Pest makes from its own test files do not exist under these names.
+            if ($node instanceof DOMElement && ! str_starts_with($node->getAttribute('file'), '/') && class_exists($class)) {
+                $method = strstr($node->getAttribute('file'), '::');
+                $node->setAttribute('file', (new ReflectionClass($class))->getFileName().($method === false ? '' : $method));
+            }
+        }
+
+        $report->save($reports['log-junit']);
     }
 
     if (isset($reports['coverage-xml']) && is_dir($reports['coverage-xml'])) {
