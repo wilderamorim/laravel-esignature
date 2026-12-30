@@ -17,7 +17,7 @@ Every exception of the package extends `ESignatureException`, which has the publ
 | `UnknownOutcome` | The document may or may not have been created | `submission`, `candidates` | **Never with `submit()`** |
 | `ProviderUnavailable` | A read failed | `httpStatus` | Yes |
 | `RequestNotFound` | The provider does not know the id, or the document was deleted | `reference` | No |
-| `ArtifactNotAvailable` | The file is not available yet | `artifact` | Yes, later |
+| `ArtifactNotAvailable` | The file is not available | `artifact` | Later, unless the document ended without it |
 | `InvalidWebhook` | The signature of a webhook is missing or wrong, or no secret is configured | | The provider repeats it |
 
 `find()`, `download()` and `resume()` can raise `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` and `ProviderRejected`. Only `download()` raises `ArtifactNotAvailable`. See [Status and download](./status-and-download). `InvalidWebhook` comes from `handleWebhook()`. The route of the package turns it into a 401 and does not log it, so a wrong secret shows up as refused deliveries at the provider. See [Webhooks](./webhooks).

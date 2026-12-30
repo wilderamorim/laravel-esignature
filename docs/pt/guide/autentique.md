@@ -86,6 +86,10 @@ partial_signing_order
 
 O `AutentiqueOptions` tem `refusable`, `stopOnRejected` e `folderId`. Um `null` mantém o padrão da Autentique, e o padrão dela é parar o documento numa recusa.
 
+Defina `refusable: true` se o signatário puder recusar. Num teste no sandbox em 30/12/2026, a página de assinatura não tinha a opção de recusar sem isso.
+
+Em um teste do mesmo dia, um signatário por link precisou se identificar na Autentique antes de ver o documento.
+
 O `order` torna o documento sequencial. No sandbox, em 29/12/2026, só o primeiro signatário de um documento sequencial recebeu o convite.
 
 O `expiresAt()` vai como prazo, em UTC. No sandbox, depois do prazo a página de assinatura disse que o documento não existia, então o signatário não conseguiu assinar. O `find()` continuou a devolver o documento, como `Expired`.

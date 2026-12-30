@@ -6,7 +6,7 @@ namespace ElePHPant\ESignature\Exceptions;
 
 use ElePHPant\ESignature\Enums\Artifact;
 
-/** The file is not available yet. */
+/** The file is not available: not yet, or never for a document that ended without it. */
 final class ArtifactNotAvailable extends ESignatureException
 {
     public function __construct(

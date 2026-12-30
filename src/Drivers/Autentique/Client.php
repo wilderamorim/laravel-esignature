@@ -116,7 +116,7 @@ final readonly class Client
         [$status, $contents, $retryAfter] = $this->read(static fn (): Response => $request->send());
 
         if ($status === 425 || $status === 404) {
-            throw new ArtifactNotAvailable('The file is not available yet.', $artifact, $this->errors->connection);
+            throw new ArtifactNotAvailable('The file is not available.', $artifact, $this->errors->connection);
         }
 
         if ($status === 429) {
