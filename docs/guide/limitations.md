@@ -16,6 +16,7 @@ Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, r
 - More than one file per request, and HTML or Markdown as input.
 - Signature position, templates, embedded signing, biometrics, SMS verification and ICP-Brasil certificates.
 - Blank and black endorsement, reminders and organization management.
+- Cancelling a document. Do it in the panel of the provider.
 - A database, a queued job or automatic retries. Your application stores what it needs and decides when to try again.
 
 ## Webhooks
@@ -27,6 +28,8 @@ The package does not reorder or deduplicate events: your application does, as [W
 `resume()` never adopts a document. It reads only the first page of the search, sees only the folder of the request and validates the request again, so a request whose deadline has passed has to be built again without `expiresAt()`. See [Submitting](./submitting#resume).
 
 ## Not verified
+
+The tests against Autentique were made in its sandbox, with a free account, on 2026-12-29 and 2026-12-30. Production and paid plans were not tested.
 
 - Autentique does not confirm the delivery of an SMS: `delivered` stays empty even when the message arrives. Signing from an SMS was not observed, and signing from WhatsApp was seen once.
 - A signer by [WhatsApp or SMS](./autentique#whatsapp-and-sms) with a name was sent to the sandbox once, by WhatsApp, and the name came back when the document was read and listed. A name with SMS was not sent, and no webhook of a signer by phone was observed.
@@ -42,7 +45,7 @@ The package does not reorder or deduplicate events: your application does, as [W
 
 ## File integrity
 
-The package is designed to record the SHA-256 of the bytes you hand to it, and nothing more. It does not compare them with what the provider stores, and a provider may rewrite a file it receives. If you need proof, keep your original file and the signed one you download.
+The package records the SHA-256 of the bytes you hand to it, and nothing more. It does not compare them with what the provider stores, and a provider may rewrite a file it receives. If you need proof, keep your original file and the signed one you download.
 
 ## Legal validity
 

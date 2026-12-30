@@ -20,8 +20,7 @@ test('only pages that say why have code that is not run', function (): void {
     ));
 
     // A page enters this list only when an example of it cannot run here.
-    // README.md shows the planned API: drop it from the list when the classes exist (Story 4.1 at the latest).
-    expect($skipped)->toBe(['README.md']);
+    expect($skipped)->toBe([]);
 });
 
 test('an example that prints what the page shows passes', function (): void {

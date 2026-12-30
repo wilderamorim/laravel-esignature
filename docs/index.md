@@ -12,8 +12,8 @@ hero:
 
 | Provider | Country | Version | State |
 |---|---|---|---|
-| [Autentique](https://www.autentique.com.br) | Brazil | 0.1 | In development |
-| [D4Sign](https://d4sign.com.br) | Brazil | 0.2 | Not implemented yet (researched and tried in the sandbox) |
+| [Autentique](https://www.autentique.com.br) | Brazil | 0.1 | Implemented, not released |
+| [D4Sign](https://d4sign.com.br) | Brazil | 0.2 | Not implemented yet (researched and tried in its sandbox in December 2026) |
 | [Clicksign](https://www.clicksign.com) | Brazil | To be decided | Not implemented |
 | [ZapSign](https://zapsign.com.br) | Brazil | To be decided | Not implemented |
 | [DocuSign](https://www.docusign.com) | United States | To be decided | Not implemented |
@@ -27,4 +27,4 @@ hero:
 
 Autentique comes first and D4Sign second. The order of the others is not a promise, and a third provider comes before 1.0.
 
-Registering your own driver with `ESignature::extend()` is also planned.
+You can register your own driver with `ESignature::extend()`.

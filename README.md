@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/wilderamorim/laravel-esignature/actions/workflows/ci.yml/badge.svg)](https://github.com/wilderamorim/laravel-esignature/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-0f766e.svg)](LICENSE)
+[![Scrutinizer](https://scrutinizer-ci.com/g/wilderamorim/laravel-esignature/badges/quality-score.png?b=main)](https://scrutinizer-ci.com/g/wilderamorim/laravel-esignature/?branch=main)
+[![Build](https://scrutinizer-ci.com/g/wilderamorim/laravel-esignature/badges/build.png?b=main)](https://scrutinizer-ci.com/g/wilderamorim/laravel-esignature/build-status/main)
 ![Status](https://img.shields.io/badge/status-in%20development-b45309.svg)
 
 ![A form with three copies under it: the signature written on the top sheet appears on every copy](.github/art/form.svg)
@@ -9,61 +11,99 @@
 Send a PDF for electronic signature from Laravel, follow who signed, download the result and receive webhooks,
 through one API for more than one provider. It starts with the Brazilian ones.
 
-> **Nothing is released yet.** The code below is the agreed design of version 0.1 and does not run today.
-> There is no package on Packagist.
+> **Nothing is released yet.** Version 0.1 is implemented in this repository, but there is no tag and no package
+> on Packagist.
 
-## How it will look
+**Documentation:** [English](docs/guide/what-is-it.md) · [Português](docs/pt/guide/what-is-it.md). The site,
+`https://wilderamorim.github.io/laravel-esignature/`, is not published yet and goes up with the first release.
 
-<!-- no-test: planned API, the classes arrive during version 0.1 -->
+## Install
+
+It needs PHP 8.3 or newer and Laravel 12 or 13. After the first release:
+
+```sh
+composer require elephpant/laravel-esignature
+php artisan vendor:publish --tag=esignature-config
+```
+
+Then put your [Autentique](https://www.autentique.com.br) token in `.env`:
+
+```ini
+AUTENTIQUE_TOKEN=your-token
+AUTENTIQUE_SANDBOX=true
+```
+
+`AUTENTIQUE_SANDBOX` is required and has no default, so that forgetting it cannot create a real, billed document.
+A sandbox document is still delivered to its signers: use addresses of your own.
+
+## In 30 seconds
+
+This example runs in the test suite of the package, with the provider faked:
+
+<!-- php
+ElePHPant\ESignature\Facades\ESignature::fake();
+-->
+
 ```php
 use ElePHPant\ESignature\Data\Document;
 use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Signer;
 use ElePHPant\ESignature\Facades\ESignature;
 
-$request = SignatureRequest::make('Service agreement')
-    ->document(Document::fromDisk('s3', 'contracts/123.pdf'))
-    ->signer(new Signer(name: 'Maria Silva', email: 'maria@example.com'));
+$request = SignatureRequest::make('Service agreement 2030-017')
+    ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
+    ->signer(new Signer(name: 'Ann Doe', email: 'ann@example.com'));
 
-$submission = ESignature::submit($request);
+$submission = ESignature::submit($request); // store it
 
 $remote = ESignature::find($submission->reference());
 
-$remote->status;       // Pending, Completed, Declined...
-$remote->signedCount;  // how many people have signed
+echo "{$remote->status->value}: {$remote->signedCount} of {$remote->signerCount} signed";
 ```
 
-And in your tests, without calling any provider:
+```text
+pending: 0 of 1 signed
+```
 
-<!-- no-test: planned API, the classes arrive during version 0.1 -->
+In your tests, `ESignature::fake()` calls nobody:
+
 ```php
-ESignature::fake();
+use ElePHPant\ESignature\Facades\ESignature;
+
+$fake = ESignature::fake();
 
 // ... run the code that sends the contract
+ESignature::submit($request);
 
-ESignature::assertSubmittedCount(1);
+$fake->assertSubmittedCount(1);
+echo 'passed';
+```
+
+```text
+passed
 ```
 
 ## Why another signature package
 
-Each provider behaves differently in ways that are easy to miss until production. These came up while testing the
-real sandboxes, and the design takes them into account:
+Each provider behaves in ways that are easy to miss until production. These were seen in the Autentique sandbox on
+2026-12-29 and 2026-12-30:
 
 | What happens | What the package does about it |
 |---|---|
-| The request times out, but the document **was created** | Throws `UnknownOutcome` with the candidates. It never creates a second document on its own |
-| Adding a signer twice creates **two people**, and the document never completes | Looks at what exists before repeating a step |
-| Webhooks arrive **out of order** or twice | Gives each event a `dedupKey` and treats it as a notice, not as the truth |
+| The request times out, but the document **was created** | `submit()` throws `UnknownOutcome` and never sends again by itself. `resume()` lists the candidates for you to confirm |
+| Webhooks arrive **out of order**, and are repeated when the answer fails | Gives each event a `dedupKey`. Your application deduplicates and reads the current state with `find()` |
 | A signed file can be downloaded while others **have not signed** | Keeps "file available" and "completed" apart |
-| Download links often work **without authentication** | Treats every link as a secret |
-| A sandbox that is one forgotten flag away from a **real, billed document** | `sandbox` is required in the configuration, with no default |
+| File links work **without authentication** | Masks them in dumps and tells you to treat them as secrets |
+| Test and real documents use the **same token and address** | `sandbox` is required in the configuration, with no default |
 
 ## Providers
 
+One driver exists. The others are listed to show where the package may go.
+
 | Provider | Country | Version | State |
 |---|---|---|---|
-| [Autentique](https://www.autentique.com.br) | Brazil | 0.1 | In development |
-| [D4Sign](https://d4sign.com.br) | Brazil | 0.2 | Not implemented yet (researched and tried in the sandbox) |
+| [Autentique](https://www.autentique.com.br) | Brazil | 0.1 | Implemented, not released |
+| [D4Sign](https://d4sign.com.br) | Brazil | 0.2 | Not implemented yet (researched and tried in its sandbox in December 2026) |
 | [Clicksign](https://www.clicksign.com) | Brazil | To be decided | Not implemented |
 | [ZapSign](https://zapsign.com.br) | Brazil | To be decided | Not implemented |
 | [DocuSign](https://www.docusign.com) | United States | To be decided | Not implemented |
@@ -77,25 +117,23 @@ real sandboxes, and the design takes them into account:
 
 Autentique comes first and D4Sign second. The order of the others is not a promise, and a third provider comes before 1.0.
 
-You can already register your own driver with `ESignature::extend()` and check it with `DriverContractTestCase`.
+You can register your own driver with `ESignature::extend()` and check it with `DriverContractTestCase`. See
+[Custom drivers](docs/guide/custom-driver.md).
 
-## Where version 0.1 stands
+## What version 0.1 does
 
-| Step | State |
+| Operation | Autentique |
 |---|---|
-| Repository, CI, architecture tests and documentation site | Done |
-| Contracts, data objects, enums and exceptions | Done |
-| Manager, facade and configuration | Done |
-| Fake and contract tests for drivers | In review |
-| Autentique: sending, reading, downloading, webhooks | Next |
-| Guides, security review and release | Planned |
+| Validate a request and send one PDF | Yes |
+| Invite by email, link, WhatsApp or SMS | Yes |
+| Resume an unanswered submission | Yes, you confirm the candidate |
+| Read the status and download the files | Yes |
+| Receive webhooks | Yes |
+| Fake for your tests | Yes |
 
-Out of 0.1 on purpose: cancelling, reminders, templates, field positioning, embedded signing and ICP-Brasil
-certificates.
-
-## Requirements
-
-PHP 8.3 or newer and Laravel 12 or 13.
+Still to do before the release: a security review and the release itself. Out of 0.1 on purpose: cancelling,
+reminders, templates, field positioning, embedded signing and ICP-Brasil certificates.
+[Limitations](docs/guide/limitations.md) also lists what was not verified.
 
 ## What it will not do
 
