@@ -1,11 +1,13 @@
-import { watchEffect } from 'vue'
+import { h, watchEffect } from 'vue'
 import { useData, type Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme-without-fonts'
+import HeroForm from './HeroForm.vue'
 import { themeColor } from './theme-color'
 import './custom.css'
 
 export default {
   extends: DefaultTheme,
+  Layout: () => h(DefaultTheme.Layout, null, { 'home-hero-image': () => h(HeroForm) }),
   setup() {
     const { isDark } = useData()
 

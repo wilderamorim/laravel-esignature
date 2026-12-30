@@ -16,6 +16,7 @@ Nada foi publicado ainda. O driver da [Autentique](./autentique) envia, retoma, 
 - Mais de um arquivo por pedido, e HTML ou Markdown como entrada.
 - Posição da assinatura, templates, assinatura embutida, biometria, verificação por SMS e certificado ICP-Brasil.
 - Endosso em branco e em preto, lembretes e gestão de organização.
+- Cancelar um documento. Faça no painel do provedor.
 - Banco de dados, job em fila ou retentativa automática. A sua aplicação guarda o que precisa e decide quando tentar de novo.
 
 ## Webhooks
@@ -27,6 +28,8 @@ O pacote não reordena nem deduplica eventos: quem faz isso é a sua aplicação
 O `resume()` nunca adota um documento. Ele lê só a primeira página da busca, enxerga só a pasta do pedido e valida o pedido de novo, então um pedido com prazo vencido precisa ser montado de novo sem o `expiresAt()`. Veja [Envio](./submitting#retomar).
 
 ## Não verificado
+
+Os testes com a Autentique foram feitos no sandbox dela, com uma conta gratuita, em 29/12/2026 e 30/12/2026. Produção e planos pagos não foram testados.
 
 - A Autentique não confirma a entrega do SMS: `delivered` fica vazio mesmo quando a mensagem chega. Não se viu assinatura a partir de um SMS, e a partir do WhatsApp se viu uma.
 - Um signatário por [WhatsApp ou SMS](./autentique#whatsapp-e-sms) com nome foi enviado ao sandbox uma vez, por WhatsApp, e o nome voltou na consulta e na listagem do documento. Nome com SMS não foi enviado, e nenhum webhook de signatário por telefone foi observado.
@@ -42,7 +45,7 @@ O `resume()` nunca adota um documento. Ele lê só a primeira página da busca, 
 
 ## Integridade do arquivo
 
-O pacote foi desenhado para registrar o SHA-256 dos bytes que você entrega a ele, e só isso. Ele não compara com o que o provedor armazena, e o provedor pode reescrever o arquivo que recebe. Se você precisa de prova, guarde o seu arquivo original e o assinado que baixar.
+O pacote registra o SHA-256 dos bytes que você entrega a ele, e só isso. Ele não compara com o que o provedor armazena, e o provedor pode reescrever o arquivo que recebe. Se você precisa de prova, guarde o seu arquivo original e o assinado que baixar.
 
 ## Validade jurídica
 
