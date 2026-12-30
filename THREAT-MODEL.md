@@ -77,6 +77,21 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   - I4 A file name with control characters is refused. Enforced: `RequestValidator` `validate`.
 - sinks: the multipart body and its headers
 
+### S4 Reading, download and resume
+- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/Reconciler.php`, `src/Drivers/*/Requests/**`
+- reached by: P1, P2, P3, P4
+- input: a reference or a stored submission of the application; the document and the file addresses of the provider
+- invariants:
+  - I1 A file address comes only from a query made at that moment, has to be HTTPS and is requested without the token and
+    without redirect. Its host is not restricted: the provider chooses it. Enforced: `AutentiqueDriver` `download`,
+    `DownloadFile`.
+  - I2 No file address reaches an exception message or an argument of a frame of the driver. Enforced:
+    `SensitiveParameter` and `SensitiveParameterValue`.
+  - I3 `resume()` never creates a document and never adopts one. Enforced: `AutentiqueDriver` `resume`.
+  - I4 A request is not reported as completed from missing counters. Enforced: `ResponseMapper` `status`.
+  - I5 A list that cannot be read is not an empty list. Enforced: `Client` `search`.
+- sinks: the HTTP request to the file address, the returned file, the candidates
+
 ## Global invariants
 - G1 No dump shows the token or the webhook secrets. Enforced: `SensitiveParameterValue` in `AutentiqueDriver` and
   `AutentiqueConnector`.

@@ -152,3 +152,7 @@ test('values of an unexpected type are ignored, never a failure', function (): v
 test('a dump shows no personal data or link of a mapped document', function (): void {
     assertHidden(dumped(mapped()), ['ann@example.com', 'Bob Roe', 'https://example.test/sign/bob']);
 });
+
+test('the counter of refusals is reported', function (): void {
+    expect(mapped(['rejected_count' => 1])->declinedCount)->toBe(1);
+});

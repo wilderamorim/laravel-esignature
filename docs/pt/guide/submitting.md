@@ -7,7 +7,7 @@ description: Envie um PDF para assinatura com o Laravel eSignature, guarde a sub
 O `submit()` envia o pedido ao provedor. Ele pode terminar de três jeitos: o documento foi criado, com certeza não foi criado, ou ninguém sabe.
 
 ::: warning Em desenvolvimento
-Nada foi publicado ainda. A Autentique já envia documentos. O `resume()` e o `find()` ainda não existem para ela.
+Nada foi publicado ainda. A Autentique envia e retoma. Ainda não há webhooks.
 :::
 
 ## A submissão
@@ -92,6 +92,7 @@ try {
     ESignature::submit($request);
 } catch (UnknownOutcome $exception) {
     // The document may exist. Store this and check before doing anything else.
+    $unanswered = $exception->submission;
     echo json_encode([
         'completed' => $exception->submission->completed,
         'remoteId' => $exception->submission->remoteId,
@@ -106,11 +107,68 @@ store false
 
 **Nunca chame o `submit()` de novo por causa dessa exceção.** Você criaria, e pagaria, um segundo documento. O pacote não repete a chamada e não consegue reconhecer o documento pelo arquivo, porque a Autentique reescreve o PDF.
 
-Por enquanto, procure o documento pelo título no painel da Autentique. No sandbox, habilite antes a exibição de documentos de teste na página de chaves de API do painel, que sem isso os esconde. A Autentique os apaga depois de alguns dias. Um título com um identificador seu, como o número do contrato, facilita. O `resume()` vai ajudar nessa conferência quando o driver da Autentique o tiver.
+## Retomar
+
+O `resume()` ajuda a conferir um envio sem resposta. Ele nunca cria documento e nunca adota um por palpite. Passe a submissão guardada e o mesmo pedido de novo: o título e os bytes do documento precisam ser os enviados, senão ele lança `InvalidRequest`.
+
+<!-- php
+use ElePHPant\ESignature\Drivers\Autentique\Requests\GetDocument;
+use ElePHPant\ESignature\Drivers\Autentique\Requests\SearchDocuments;
+
+$found = [
+    'id' => 'document-7', 'name' => 'Service agreement 2030-017', 'created_at' => gmdate('Y-m-d\TH:i:s.000000\Z'),
+    'signatures_count' => 1, 'signed_count' => 0, 'rejected_count' => 0,
+    'signatures' => [['public_id' => 'signer-1', 'email' => 'ann@example.com', 'action' => ['name' => 'SIGN']]],
+];
+MockClient::destroyGlobal();
+MockClient::global([
+    SearchDocuments::class => MockResponse::make(['data' => ['documents' => ['data' => [$found]]]]),
+    GetDocument::class => MockResponse::make(['data' => ['document' => $found]]),
+]);
+$stored = $unanswered->toArray();
+-->
+
+```php
+use ElePHPant\ESignature\Data\Submission;
+
+$submission = Submission::fromArray($stored); // what you saved from the exception
+
+try {
+    ESignature::resume($submission, $request);
+} catch (UnknownOutcome $exception) {
+    foreach ($exception->candidates as $candidate) {
+        echo "candidate {$candidate->id}", PHP_EOL;
+    }
+}
+
+// After you checked that the candidate is yours, in the panel or with find() and download():
+$confirmed = ESignature::resume($submission->withRemoteId('document-7'), $request);
+
+echo json_encode(['completed' => $confirmed->completed, 'remoteId' => $confirmed->remoteId]);
+```
+
+```text
+candidate document-7
+sent
+{"completed":true,"remoteId":"document-7"}
+```
+
+Sem id remoto, o `resume()` sempre lança `UnknownOutcome`. Os `candidates` são os documentos com exatamente aquele título, criados não antes da submissão (com tolerância de `reconcile_skew` segundos) e com os mesmos signatários: os e-mails, e os nomes de quem assina por link. Pode vir nenhum, um ou vários. Nenhum deles é prova, porque o mesmo título e os mesmos signatários podem ser de outro arquivo.
+
+Com o `withRemoteId()`, o `resume()` consulta aquele id no provedor, confere que o título é o seu e devolve a submissão concluída. Ele dispara o `SubmissionStepCompleted` se a submissão não estava concluída. Um id que o provedor não conhece lança `RequestNotFound`, e um de outro título lança `InvalidRequest`.
+
+Conheça os limites:
+
+- **Uma lista vazia não prova que nada foi criado.** Só a primeira página, de 60 documentos, é lida.
+- A busca olha a pasta do `AutentiqueOptions::$folderId`. Sem ela, não enxerga documentos dentro de pastas.
+- O `resume()` valida o pedido antes, então um pedido com prazo que já passou lança `InvalidRequest`. Nesse caso, monte o pedido de novo sem o `expiresAt()`, com o mesmo título e os mesmos documentos, e chame o `resume()`. Ele nunca envia o prazo.
+- Você também pode procurá-lo no painel da Autentique pelo título. No sandbox, habilite antes a exibição de documentos de teste na página de chaves de API, que sem isso os esconde.
+
+Um título com um identificador seu, como o número do contrato, facilita essa conferência. Chamar o `submit()` de novo é decisão sua, depois de olhar.
 
 ## Enviar uma vez só
 
-Dois cliques num botão, ou um job que roda duas vezes, enviam dois documentos. Trave uma chave sua e confira o que você guardou antes de enviar.
+Dois cliques num botão, ou um job que roda duas vezes, enviam dois documentos. Trave uma chave sua, registre que está enviando antes de enviar e não deixe o job se repetir sozinho.
 
 <!-- php
 MockClient::destroyGlobal();
@@ -118,25 +176,65 @@ MockClient::global([MockResponse::make(['data' => ['createDocument' => ['id' => 
 -->
 
 ```php
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
 
-$contractId = 17;
+final class SendContract implements ShouldQueue
+{
+    use Queueable;
 
-Cache::lock("send-contract:{$contractId}", 120)->get(function () use ($request) {
-    // Return here if a submission of this contract is already stored.
-    ESignature::submit($request);
-});
+    public int $tries = 1; // never let the queue repeat a send
 
-echo 'done';
+    public function __construct(public int $contractId) {}
+
+    public function handle(): void
+    {
+        // Your key. In a real application, a column of your database instead of the cache.
+        $key = "contract:{$this->contractId}:submission";
+
+        Cache::lock("send-{$key}", 120)->get(function () use ($key) {
+            if (Cache::has($key)) {
+                return; // sent, or may have been
+            }
+
+            $request = $this->request();
+            ESignature::validate($request); // an invalid request leaves no mark
+            Cache::forever($key, []); // stays on any failure from here on
+
+            try {
+                $submission = ESignature::submit($request);
+            } catch (UnknownOutcome $exception) {
+                Cache::forever($key, $exception->submission->toArray()); // to resume() later
+
+                return;
+            }
+
+            Cache::forever($key, $submission->toArray());
+        });
+    }
+
+    private function request(): SignatureRequest
+    {
+        return SignatureRequest::make("Service agreement 2030-{$this->contractId}")
+            ->document(Document::fromDisk('local', 'contracts/2030-017.pdf'))
+            ->signer(new Signer(name: 'Ann Doe', email: 'ann@example.com'));
+    }
+}
+
+SendContract::dispatchSync(17);
+SendContract::dispatchSync(17); // the second time does nothing
+
+echo Cache::get('contract:17:submission')['remote_id'];
 ```
 
 ```text
 store false
 sent
-done
+document-2
 ```
 
-Se o envio sai de uma fila, não deixe o job se repetir sozinho depois de um `UnknownOutcome`.
+Qualquer outra falha faz o job falhar e deixa a marca vazia. Só a remova quando souber que nada foi criado. O `SubmissionRejected` só é disparado nesse caso, então o listener dele é um bom lugar. Não decida pela classe da exceção: um listener de `SubmissionStepCompleted` pode lançar qualquer uma delas depois de o documento ter sido criado.
 
 ## Erros
 

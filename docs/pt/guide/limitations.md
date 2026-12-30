@@ -7,7 +7,7 @@ description: O que o Laravel eSignature não faz e o que ainda não foi verifica
 Esta página lista o que o pacote não faz e o que não foi verificado.
 
 ::: warning Em desenvolvimento
-Nada foi publicado ainda. O driver da [Autentique](./autentique) envia documentos. O `resume()`, o `find()` e o `download()` dele lançam `UnsupportedFeature`, e ainda não há webhooks.
+Nada foi publicado ainda. O driver da [Autentique](./autentique) envia, retoma, consulta e baixa. Ainda não há webhooks.
 :::
 
 ## Fora da versão 0.1
@@ -18,13 +18,16 @@ Nada foi publicado ainda. O driver da [Autentique](./autentique) envia documento
 - Endosso em branco e em preto, lembretes e gestão de organização.
 - Banco de dados, job em fila ou retentativa automática. A sua aplicação guarda o que precisa e decide quando tentar de novo.
 
+## Retomada
+
+O `resume()` nunca adota um documento. Ele lê só a primeira página da busca, enxerga só a pasta do pedido e valida o pedido de novo, então um pedido com prazo vencido precisa ser montado de novo sem o `expiresAt()`. Veja [Envio](./submitting#retomar).
+
 ## Não verificado
 
 - O envio por WhatsApp e por SMS não foi testado.
-- Se o prazo da Autentique impede alguém de assinar depois dele.
-- Se o CPF enviado com o signatário é exigido de quem assina.
+- Não há garantia de que o CPF enviado com o signatário restrinja quem assina: num teste em sandbox, uma conta com outro CPF assinou. Signatário sem conta não foi testado.
 - Num documento sequencial, só o convite do primeiro signatário foi observado, não o do seguinte depois que ele assina.
-- Que o status de um documento assinado por todos é lido como `Completed` vem dos contadores e não foi visto.
+- O `Completed` vem dos contadores. No sandbox, foi visto com um signatário e com dois assinando em paralelo, uma amostra de cada. Três ou mais signatários e a assinatura em ordem não foram vistos.
 - Que o limite de requisições recusa uma criação antes de fazer qualquer coisa.
 
 ## Integridade do arquivo

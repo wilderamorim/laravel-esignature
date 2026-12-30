@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Drivers\Autentique\ErrorMapper;
 use ElePHPant\ESignature\Exceptions\ESignatureException;
 use ElePHPant\ESignature\Exceptions\InvalidRequest;
 use ElePHPant\ESignature\Exceptions\PlanOrPermission;
 use ElePHPant\ESignature\Exceptions\ProviderRejected;
+use ElePHPant\ESignature\Exceptions\ProviderUnavailable;
 use ElePHPant\ESignature\Exceptions\RateLimited;
+use ElePHPant\ESignature\Exceptions\RequestNotFound;
 use ElePHPant\ESignature\Tests\Fixtures\Autentique\Payloads;
 
 function refusal(int $status, mixed $body = null, mixed $retryAfter = null): ?ESignatureException
@@ -122,3 +125,29 @@ test('a code followed by a line break is not a code', function (): void {
 
     expect($rejected->codes)->toBe([])->and($invalid->errors)->toBe(['invalid' => ['invalid']]);
 });
+
+test('a failed query is explained', function (int $status, mixed $body, bool $byId, string $class): void {
+    $reference = $byId ? new RequestReference('autentique', 'document-1') : null;
+    /** @var class-string<ESignatureException> $class */
+    expect((new ErrorMapper('autentique'))->unread($status, $body, null, $reference))->toBeInstanceOf($class);
+})->with([
+    [429, null, true, RateLimited::class],
+    [401, null, true, PlanOrPermission::class],
+    [403, null, true, PlanOrPermission::class],
+    [400, null, true, ProviderRejected::class],
+    [404, null, true, ProviderRejected::class],
+    [499, null, true, ProviderUnavailable::class],
+    [408, null, true, ProviderUnavailable::class],
+    [500, ['errors' => [['message' => 'document_not_found']]], true, ProviderUnavailable::class],
+    [199, null, true, ProviderUnavailable::class],
+    [300, ['errors' => [['message' => 'document_not_found']]], true, ProviderUnavailable::class],
+    [200, ['errors' => ['text', ['message' => 'document_not_found']]], true, RequestNotFound::class],
+    [200, ['errors' => [['message' => 'document_not_found']], 'data' => null], false, ProviderUnavailable::class],
+    [200, ['errors' => [['message' => 'Variable "$id" got invalid value']]], true, RequestNotFound::class],
+    [200, ['errors' => [['message' => 'Variable "$id" got invalid value']]], false, ProviderRejected::class],
+    [200, ['errors' => [['message' => 'Variable "$name" got invalid value']]], true, ProviderRejected::class],
+    [200, ['errors' => [['message' => 'unauthorized']], 'data' => null], true, PlanOrPermission::class],
+    [200, ['errors' => [['message' => 'internal']], 'data' => null], true, ProviderUnavailable::class],
+    [200, ['data' => null], true, ProviderUnavailable::class],
+    [200, null, true, ProviderUnavailable::class],
+]);

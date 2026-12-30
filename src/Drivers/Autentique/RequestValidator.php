@@ -148,7 +148,7 @@ final readonly class RequestValidator
             }
         }
 
-        // A CPF without digits would be dropped, and with it the check the application asked for.
+        // A CPF without digits would be dropped, and with it what the application asked for.
         if (trim((string) $signer->cpf) !== '' && preg_match('/\d/', (string) $signer->cpf) !== 1) {
             $errors['cpf'] = 'The CPF has no digits.';
         }

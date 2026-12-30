@@ -7,7 +7,7 @@ description: "The Autentique driver of Laravel eSignature: token, sandbox, valid
 The driver for [Autentique](https://www.autentique.com.br), which creates and sends a document in one call to its GraphQL API.
 
 ::: warning In development
-Nothing is released yet. The driver validates and sends. `resume()`, `find()` and `download()` raise `UnsupportedFeature`, and there are no webhooks yet.
+Nothing is released yet. The driver validates, sends, resumes, reads and downloads. There are no webhooks yet.
 :::
 
 ## Settings
@@ -19,6 +19,7 @@ Nothing is released yet. The driver validates and sends. `resume()`, `find()` an
 | `sandbox` | Required, `true` or `false`. There is no default |
 | `endpoint` | The address of the API. It has to be `https` |
 | `timeout`, `connect_timeout` | Seconds. 60 and 10 |
+| `reconcile_skew` | Seconds of clock difference that `resume()` tolerates. 300 |
 | `max_file_bytes` | The largest file accepted. 5 MB, the limit seen on the free plan; raise it if your plan accepts more |
 
 `validate()` needs no token, so [the fake](./testing) applies these rules in your tests.
@@ -84,9 +85,13 @@ channel:whatsapp
 
 `order` makes the document sortable. In the sandbox, on 2026-12-29, only the first signer of a sortable document received the invitation.
 
-`expiresAt()` is sent as the deadline, in UTC. Autentique accepts it, but whether it stops someone from signing afterwards is not verified.
+`expiresAt()` is sent as the deadline, in UTC. In the sandbox, after the deadline the signing page said that the document did not exist, so the signer could not sign. `find()` still returned the document, as `Expired`.
 
-A `cpf` is sent with the signer, digits only. Whether Autentique then requires that CPF to sign is not verified. Do not rely on it as identity proof.
+A `cpf` is sent with the signer, digits only. **There is no guarantee that it restricts who can sign.** In a sandbox test on 2026-12-30, a person logged in to an Autentique account with another CPF saved signed a document created with it. A signer without an account was not tested. Do not use it to check identity.
+
+## Reading
+
+[Status and download](./status-and-download) explains the derived status and the files, and [Submitting](./submitting#resume) the resume. The owner of the account is left out of the signers in every read.
 
 ## What the provider receives
 
@@ -94,8 +99,12 @@ The title, the message, the deadline, the file, and for each signer the name, em
 
 ## Seen in the sandbox
 
-Checked on 2026-12-29:
+Checked on 2026-12-29 and 2026-12-30:
 
+- the signed file downloaded while one of two signers had not signed;
+- both file addresses downloaded without authentication;
+- an unknown id and a deleted document answer the same error;
+- a document inside a folder is not listed without that folder;
 - the sandbox sends real email;
 - Autentique rewrites the PDF, so the stored file differs from yours;
 - the owner of the account appears as one more signature, without a role. The driver leaves it out;

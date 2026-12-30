@@ -7,7 +7,7 @@ description: What Laravel eSignature does not do and what has not been verified 
 This page lists what the package does not do and what has not been verified.
 
 ::: warning In development
-Nothing is released yet. The [Autentique](./autentique) driver sends documents. Its `resume()`, `find()` and `download()` raise `UnsupportedFeature`, and it has no webhooks yet.
+Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, reads and downloads. It has no webhooks yet.
 :::
 
 ## Not in version 0.1
@@ -18,13 +18,16 @@ Nothing is released yet. The [Autentique](./autentique) driver sends documents. 
 - Blank and black endorsement, reminders and organization management.
 - A database, a queued job or automatic retries. Your application stores what it needs and decides when to try again.
 
+## Resume
+
+`resume()` never adopts a document. It reads only the first page of the search, sees only the folder of the request and validates the request again, so a request whose deadline has passed has to be built again without `expiresAt()`. See [Submitting](./submitting#resume).
+
 ## Not verified
 
 - Delivery by WhatsApp and by SMS has not been tested.
-- Whether an Autentique deadline stops someone from signing after it.
-- Whether a CPF sent with a signer is required of whoever signs.
+- A CPF sent with a signer is not guaranteed to restrict who signs: in one sandbox test, an account with another CPF signed. A signer without an account was not tested.
 - In a sortable document, only the invitation of the first signer was observed, not the next one after it signs.
-- That the status of a document signed by everyone reads as `Completed` is derived from its counters and has not been seen.
+- `Completed` is derived from the counters. In the sandbox it was seen with one signer and with two signing in parallel, one sample each. Three or more signers and signing in order were not seen.
 - That a rate limit refuses a creation before doing anything.
 
 ## File integrity

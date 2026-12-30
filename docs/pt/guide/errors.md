@@ -11,16 +11,16 @@ Toda exceção do pacote estende `ESignatureException`, que tem o público `conn
 | `InvalidConfiguration` | Conexão, driver, token, `sandbox` ou outra opção ausente ou inválida | | Depois de corrigir |
 | `InvalidRequest` | A validação local ou o provedor recusou os dados | `errors` | Depois de corrigir os dados |
 | `UnsupportedFeature` | O driver não faz o que foi pedido | `feature` | Com outro pedido |
-| `ProviderRejected` | O provedor recusou e nada foi criado | `httpStatus`, `codes` | Não |
+| `ProviderRejected` | O provedor recusou a chamada; num envio, nada foi criado | `httpStatus`, `codes` | Não |
 | `PlanOrPermission` | O token, o plano ou os créditos não permitem | `codes` | Depois de ajustar a conta |
 | `RateLimited` | Requisições demais | `retryAfter`, em segundos | Sim, depois |
 | `UnknownOutcome` | O documento pode ou não ter sido criado | `submission`, `candidates` | **Nunca com `submit()`** |
 | `ProviderUnavailable` | Uma leitura falhou | `httpStatus` | Sim |
-| `RequestNotFound` | O provedor não conhece o id | `reference` | Não |
+| `RequestNotFound` | O provedor não conhece o id, ou o documento foi excluído | `reference` | Não |
 | `ArtifactNotAvailable` | O arquivo ainda não está disponível | `artifact` | Sim, depois |
 | `InvalidWebhook` | Um webhook não pôde ser conferido | | O provedor repete |
 
-`ProviderUnavailable`, `RequestNotFound`, `ArtifactNotAvailable` e `InvalidWebhook` são de consulta, download e webhooks, que o driver da Autentique ainda não tem.
+`find()`, `download()` e `resume()` podem lançar `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` e `ProviderRejected`. Só o `download()` lança `ArtifactNotAvailable`. Veja [Status e download](./status-and-download). `InvalidWebhook` é dos webhooks, que o driver da Autentique ainda não tem.
 
 Que o limite de requisições recusa antes de fazer qualquer coisa é a nossa leitura do HTTP 429. Não foi possível verificar com uma criação.
 

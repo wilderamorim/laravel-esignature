@@ -10,16 +10,20 @@ use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Submission;
 use ElePHPant\ESignature\Drivers\Autentique\Requests\CreateDocument;
+use ElePHPant\ESignature\Drivers\Autentique\Requests\DownloadFile;
+use ElePHPant\ESignature\Drivers\Autentique\Requests\SearchDocuments;
 use ElePHPant\ESignature\Enums\Artifact;
 use ElePHPant\ESignature\Events\SubmissionRejected;
 use ElePHPant\ESignature\Events\SubmissionStarted;
 use ElePHPant\ESignature\Events\SubmissionStepCompleted;
+use ElePHPant\ESignature\Exceptions\ArtifactNotAvailable;
 use ElePHPant\ESignature\Exceptions\InvalidConfiguration;
 use ElePHPant\ESignature\Exceptions\InvalidRequest;
 use ElePHPant\ESignature\Exceptions\PlanOrPermission;
 use ElePHPant\ESignature\Exceptions\ProviderRejected;
+use ElePHPant\ESignature\Exceptions\ProviderUnavailable;
 use ElePHPant\ESignature\Exceptions\RateLimited;
-use ElePHPant\ESignature\Exceptions\UnsupportedFeature;
+use ElePHPant\ESignature\Exceptions\UnknownOutcome;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
@@ -37,6 +41,10 @@ final class AutentiqueDriver implements Driver
     private const ENDPOINT = 'https://api.autentique.com.br/v2/graphql';
 
     private const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+    private const RECONCILE_SKEW = 300;
+
+    private const HTTPS_ADDRESS = '~^https://[^\s/?#]+[^\s\x00-\x1F]*$~Di';
 
     /** A wrapper that no dump opens: the settings hold the token and the webhook secrets. */
     private readonly SensitiveParameterValue $config;
@@ -68,7 +76,7 @@ final class AutentiqueDriver implements Driver
 
         // Everything that can fail without sending fails here, before the application is told that it started.
         $sandbox = $this->sandbox();
-        $client = new Client($this->connector(), new ErrorMapper($this->connection));
+        $client = $this->client();
 
         try {
             $create = new CreateDocument(
@@ -102,8 +110,99 @@ final class AutentiqueDriver implements Driver
             throw $exception;
         }
 
-        $remote = (new ResponseMapper)->map($document, $this->connection);
-        $completed = new Submission(
+        $completed = $this->completed($submission, (new ResponseMapper)->map($document, $this->connection));
+
+        Event::dispatch(new SubmissionStepCompleted($completed));
+
+        return $completed;
+    }
+
+    public function resume(Submission $submission, SignatureRequest $request): Submission
+    {
+        $contents = $this->check($request);
+
+        // This compares the request with what was sent, never with what the provider stores.
+        if ($request->title !== $submission->title || [hash('sha256', $contents)] !== $submission->documentHashes) {
+            throw new InvalidRequest(
+                'The request is not the one of the submission.',
+                ['request' => ['The title or the documents changed.']],
+                $this->connection,
+            );
+        }
+
+        if ($submission->remoteId === null) {
+            throw new UnknownOutcome(
+                'The submission has no remote id. Check the candidates and confirm with withRemoteId().',
+                $submission,
+                $this->candidates($submission, $request),
+                $this->connection,
+            );
+        }
+
+        // Always asked, also for a completed submission: withRemoteId() may have changed the id.
+        $remote = $this->find(new RequestReference($this->connection, $submission->remoteId));
+
+        if ($remote->title !== $submission->title) {
+            throw new InvalidRequest(
+                'The remote id belongs to another request.',
+                ['remote_id' => ['Its title is not the one of the submission.']],
+                $this->connection,
+            );
+        }
+
+        $completed = $this->completed($submission, $remote);
+
+        if (! $submission->completed) {
+            Event::dispatch(new SubmissionStepCompleted($completed));
+        }
+
+        return $completed;
+    }
+
+    public function find(RequestReference $reference): RemoteRequest
+    {
+        // The id is looked up in the account of this connection, whatever connection the reference names.
+        $reference = new RequestReference($this->connection, $reference->id);
+
+        return (new ResponseMapper)->map($this->client()->document($reference), $this->connection);
+    }
+
+    public function download(RequestReference $reference, Artifact $artifact): string
+    {
+        // The address comes from this query and from nowhere else.
+        $files = $this->find($reference)->raw['files'] ?? null;
+        $url = is_array($files) ? $files[$artifact->value] ?? null : null;
+
+        if ($url === null || $url === '') {
+            throw new ArtifactNotAvailable('The file is not available yet.', $artifact, $this->connection);
+        }
+
+        if (! is_string($url) || preg_match(self::HTTPS_ADDRESS, $url) !== 1) {
+            throw new ProviderUnavailable('Autentique gave a file address that is not https.', null, $this->connection);
+        }
+
+        return $this->client()->download(
+            new DownloadFile($url, $this->positive('timeout', 60), $this->positive('connect_timeout', 10)),
+            $artifact,
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['connection' => $this->connection, 'config' => '********'];
+    }
+
+    private function client(): Client
+    {
+        return new Client($this->connector(), new ErrorMapper($this->connection));
+    }
+
+    private function completed(Submission $submission, RemoteRequest $remote): Submission
+    {
+        return new Submission(
             $submission->id,
             $submission->connection,
             $submission->title,
@@ -114,33 +213,29 @@ final class AutentiqueDriver implements Driver
             true,
             $remote,
         );
-
-        Event::dispatch(new SubmissionStepCompleted($completed));
-
-        return $completed;
-    }
-
-    public function resume(Submission $submission, SignatureRequest $request): Submission
-    {
-        throw $this->notYet('resume');
-    }
-
-    public function find(RequestReference $reference): RemoteRequest
-    {
-        throw $this->notYet('find');
-    }
-
-    public function download(RequestReference $reference, Artifact $artifact): string
-    {
-        throw $this->notYet('download');
     }
 
     /**
-     * @return array<string, mixed>
+     * @return list<RequestReference>
      */
-    public function __debugInfo(): array
+    private function candidates(Submission $submission, SignatureRequest $request): array
     {
-        return ['connection' => $this->connection, 'config' => '********'];
+        $skew = $this->setting('reconcile_skew') ?? self::RECONCILE_SKEW;
+
+        if (! is_numeric($skew) || $skew < 0) {
+            throw $this->invalid('reconcile_skew', 'It has to be zero or a positive number.');
+        }
+
+        $options = $request->options instanceof AutentiqueOptions ? $request->options : new AutentiqueOptions;
+        $listed = $this->client()->search(new SearchDocuments($submission->title, $options->folderId, $this->sandbox()));
+        $mapper = new ResponseMapper;
+
+        return (new Reconciler)->candidates(
+            array_map(fn (array $document): RemoteRequest => $mapper->map($document, $this->connection), $listed),
+            $submission,
+            $request,
+            (int) $skew,
+        );
     }
 
     private function check(SignatureRequest $request): string
@@ -210,14 +305,5 @@ final class AutentiqueDriver implements Driver
     private function invalid(string $key, string $reason): InvalidConfiguration
     {
         return new InvalidConfiguration("The \"{$key}\" of the Autentique connection is not valid. {$reason}", $this->connection);
-    }
-
-    private function notYet(string $operation): UnsupportedFeature
-    {
-        return new UnsupportedFeature(
-            "The Autentique driver does not support {$operation}() yet.",
-            $operation,
-            $this->connection,
-        );
     }
 }

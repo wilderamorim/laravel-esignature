@@ -11,16 +11,16 @@ Every exception of the package extends `ESignatureException`, which has the publ
 | `InvalidConfiguration` | A connection, driver, token, `sandbox` or other setting is missing or invalid | | After fixing it |
 | `InvalidRequest` | The local validation or the provider refused the data | `errors` | After fixing the data |
 | `UnsupportedFeature` | The driver does not do what was asked | `feature` | With another request |
-| `ProviderRejected` | The provider refused and nothing was created | `httpStatus`, `codes` | No |
+| `ProviderRejected` | The provider refused the call; in a submission, nothing was created | `httpStatus`, `codes` | No |
 | `PlanOrPermission` | The token, the plan or the credits do not allow it | `codes` | After fixing the account |
 | `RateLimited` | Too many requests | `retryAfter`, in seconds | Yes, later |
 | `UnknownOutcome` | The document may or may not have been created | `submission`, `candidates` | **Never with `submit()`** |
 | `ProviderUnavailable` | A read failed | `httpStatus` | Yes |
-| `RequestNotFound` | The provider does not know the id | `reference` | No |
+| `RequestNotFound` | The provider does not know the id, or the document was deleted | `reference` | No |
 | `ArtifactNotAvailable` | The file is not available yet | `artifact` | Yes, later |
 | `InvalidWebhook` | A webhook could not be verified | | The provider repeats it |
 
-`ProviderUnavailable`, `RequestNotFound`, `ArtifactNotAvailable` and `InvalidWebhook` belong to reading, downloading and webhooks, which the Autentique driver does not have yet.
+`find()`, `download()` and `resume()` can raise `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` and `ProviderRejected`. Only `download()` raises `ArtifactNotAvailable`. See [Status and download](./status-and-download). `InvalidWebhook` belongs to webhooks, which the Autentique driver does not have yet.
 
 That a rate limit refuses the request before doing anything is our reading of HTTP 429. It could not be verified with a creation.
 
