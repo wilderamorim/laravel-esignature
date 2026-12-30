@@ -29,7 +29,7 @@ O `resume()` nunca adota um documento. Ele lê só a primeira página da busca, 
 ## Não verificado
 
 - A Autentique não confirma a entrega do SMS: `delivered` fica vazio mesmo quando a mensagem chega. Não se viu assinatura a partir de um SMS, e a partir do WhatsApp se viu uma.
-- Um signatário por [WhatsApp ou SMS](./autentique#whatsapp-e-sms) com nome ainda não foi enviado ao sandbox, e nenhum webhook de signatário por telefone foi observado.
+- Um signatário por [WhatsApp ou SMS](./autentique#whatsapp-e-sms) com nome foi enviado ao sandbox uma vez, por WhatsApp, e o nome voltou na consulta e na listagem do documento. Nome com SMS não foi enviado, e nenhum webhook de signatário por telefone foi observado.
 - Se um convite por WhatsApp ou SMS consome crédito: o saldo não mudou nos testes, o que não prova que seja grátis.
 - Não há garantia de que o CPF enviado com o signatário restrinja quem assina: num teste em sandbox, uma conta com outro CPF assinou. Signatário sem conta não foi testado.
 - Num documento sequencial, só o convite do primeiro signatário foi observado, não o do seguinte depois que ele assina.

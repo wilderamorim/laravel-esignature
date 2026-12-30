@@ -130,7 +130,7 @@ foreach (ESignature::submit($byPhone)->remote->signers as $signer) {
 ["signer-2",null,null]
 ```
 
-**Guarde o `SignerState::$id`.** O provedor não devolve o telefone e não há link de assinatura para o signatário por telefone: se a mensagem não chegar, não existe link para mandar no lugar. A Autentique não preenche o e-mail com o que você enviou, mas na leitura o `SignerState::$email` pode trazer o e-mail da conta do signatário; no sandbox ele veio vazio. O `resume()` compara o canal e o nome. Um pedido com nome e telefone juntos não foi enviado ao sandbox, então não se sabe se a Autentique o aceita nem se devolve o nome. Se o `resume()` não oferecer candidato, confira no painel antes de enviar de novo.
+**Guarde o `SignerState::$id`.** O provedor não devolve o telefone e não há link de assinatura para o signatário por telefone: se a mensagem não chegar, não existe link para mandar no lugar. A Autentique não preenche o e-mail com o que você enviou, mas na leitura o `SignerState::$email` pode trazer o e-mail da conta do signatário; no sandbox ele veio vazio. O `resume()` compara o canal e o nome. No sandbox, em 30/12/2026, um pedido por WhatsApp com nome e telefone foi aceito, e o nome voltou na consulta e na listagem do documento. Foi uma amostra: nome com SMS não foi enviado. Se o `resume()` não oferecer candidato, confira no painel antes de enviar de novo.
 
 Limitar e autorizar esse envio é responsabilidade da sua aplicação: quem pode enviar, com que frequência e para quais números. O pacote confere só o formato do número, e cada mensagem chega a quem for o dono dele e gasta crédito da sua conta.
 
