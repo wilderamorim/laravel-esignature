@@ -30,11 +30,12 @@ final class FakeDriverContractTest extends DriverContractTestCase
     {
         parent::setUp();
 
-        config()->set('esignature.connections.contract', [
+        // A dot in the name, which must not be read as a level of the configuration.
+        config()->set('esignature.connections', ['contract.tenant' => [
             'driver' => 'strict',
             'strict' => true,
             'token' => 'contract-secret-token',
-        ]);
+        ]]);
         ESignature::extend('strict', static function (Application $app, array $config, string $name): Driver {
             /** @var array<string, mixed> $config */
             return new FixtureDriver($name, $config);
@@ -42,9 +43,14 @@ final class FakeDriverContractTest extends DriverContractTestCase
         $this->fake = ESignature::fake();
     }
 
+    public function test_the_suite_looks_for_the_token_of_the_connection(): void
+    {
+        $this->assertSame('contract-secret-token', $this->token());
+    }
+
     protected function driver(): Driver
     {
-        return $this->fake->connection('contract');
+        return $this->fake->connection('contract.tenant');
     }
 
     protected function request(): SignatureRequest

@@ -180,7 +180,7 @@ confirmed
 
 ## Validation
 
-The fake uses the validation of the driver configured for the connection, so a request that the driver refuses fails in your test too. A connection that is not configured accepts any request. A configured connection whose driver is not registered raises `InvalidConfiguration`, as it does without the fake.
+The fake uses the validation of the driver configured for the connection, so a request that the driver refuses fails in your test too. A connection that is not configured accepts any request. A configured connection whose driver is not registered raises `InvalidConfiguration` when a request is validated or submitted. Without the fake, `connection()` already raises it.
 
 `build()` refuses what the real one refuses, such as the name of a configured connection or a driver that is not registered.
 

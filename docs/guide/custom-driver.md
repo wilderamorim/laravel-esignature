@@ -17,13 +17,14 @@ Nothing is released yet. The interface and the suite may still change before ver
 <!-- php
 use ElePHPant\ESignature\Tests\Fixtures\Acme\AcmeApi;
 use ElePHPant\ESignature\Tests\Fixtures\Acme\AcmeDriver;
-
-config()->set('esignature.connections.acme', ['driver' => 'acme']);
 -->
 
 ```php
 use ElePHPant\ESignature\Facades\ESignature;
 use Illuminate\Contracts\Foundation\Application;
+
+// Usually in config/esignature.php, under "connections".
+config()->set('esignature.connections.acme', ['driver' => 'acme']);
 
 ESignature::extend('acme', function (Application $app, array $config, string $name) {
     return new AcmeDriver($name, new AcmeApi); // your driver and your client
@@ -98,10 +99,12 @@ The suite checks that:
 5. `resume()` never creates nor adopts a document;
 6. the exceptions are the ones of the package, with no `previous` and no token in the message.
 
+For `resume()`, the suite looks at the events, at the submission in the exception and at the number of candidates. A write that changes none of these goes unnoticed, so check it in a test of your own.
+
 The token checked is the one in `esignature.connections.{name}.token`. If your driver takes it from somewhere else, override `token()`.
 
 ::: warning What the suite cannot see
-It sees the requests made with [Saloon](https://docs.saloon.dev) and refuses the ones without a mock. It does not see other HTTP clients, `Http` of Laravel included. With such a driver, add a test of your own for the calls it must not make, such as a write during `resume()`.
+It sees the requests made with [Saloon](https://docs.saloon.dev) and refuses the ones without a mock. It does not see other HTTP clients, `Http` of Laravel included. With such a driver, add a test of your own for the calls it must not make.
 :::
 
 To test an application that uses your driver, `ESignature::fake()` calls its `validate()` and nothing else. See [Testing](./testing).

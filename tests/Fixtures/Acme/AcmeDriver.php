@@ -102,7 +102,10 @@ final readonly class AcmeDriver implements Driver
             throw new UnknownOutcome('Confirm the request.', $submission, $candidates);
         }
 
-        $this->find(new RequestReference($this->connection, $submission->remoteId));
+        if ($this->find(new RequestReference($this->connection, $submission->remoteId))->title !== $submission->title) {
+            throw new InvalidRequest('The remote id belongs to another request.', [], $this->connection);
+        }
+
         $completed = $this->completed($submission, $submission->remoteId);
 
         if (! $submission->completed) {

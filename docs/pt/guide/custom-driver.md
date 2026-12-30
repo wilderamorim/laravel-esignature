@@ -17,13 +17,14 @@ O `ESignature::extend()` recebe o nome que a opção `driver` de uma conexão us
 <!-- php
 use ElePHPant\ESignature\Tests\Fixtures\Acme\AcmeApi;
 use ElePHPant\ESignature\Tests\Fixtures\Acme\AcmeDriver;
-
-config()->set('esignature.connections.acme', ['driver' => 'acme']);
 -->
 
 ```php
 use ElePHPant\ESignature\Facades\ESignature;
 use Illuminate\Contracts\Foundation\Application;
+
+// Usually in config/esignature.php, under "connections".
+config()->set('esignature.connections.acme', ['driver' => 'acme']);
 
 ESignature::extend('acme', function (Application $app, array $config, string $name) {
     return new AcmeDriver($name, new AcmeApi); // your driver and your client
@@ -98,10 +99,12 @@ A suíte confere que:
 5. o `resume()` nunca cria nem adota documento;
 6. as exceções são as do pacote, sem `previous` e sem o token na mensagem.
 
+No `resume()`, a suíte olha os eventos, a submissão que vem na exceção e a quantidade de candidatos. Uma escrita que não muda nada disso passa despercebida, então confira num teste seu.
+
 O token conferido é o de `esignature.connections.{nome}.token`. Se o seu driver o tira de outro lugar, sobrescreva `token()`.
 
 ::: warning O que a suíte não vê
-Ela vê as chamadas feitas com o [Saloon](https://docs.saloon.dev) e recusa as que não têm mock. Outros clientes HTTP ela não vê, inclusive o `Http` do Laravel. Num driver assim, escreva um teste seu para as chamadas que ele não pode fazer, como uma escrita durante o `resume()`.
+Ela vê as chamadas feitas com o [Saloon](https://docs.saloon.dev) e recusa as que não têm mock. Outros clientes HTTP ela não vê, inclusive o `Http` do Laravel. Num driver assim, escreva um teste seu para as chamadas que ele não pode fazer.
 :::
 
 Para testar uma aplicação que usa o seu driver, o `ESignature::fake()` chama o `validate()` dele e nada mais. Veja [Testes](./testing).

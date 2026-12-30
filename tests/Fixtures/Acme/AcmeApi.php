@@ -18,6 +18,7 @@ final class AcmeApi
     public function create(string $title): string
     {
         $failure = $this->failure;
+        $this->failure = null;
 
         if ($failure === 'refused' || $failure === 'limited') {
             throw new AcmeError($failure);

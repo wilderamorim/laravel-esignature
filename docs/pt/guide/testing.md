@@ -180,7 +180,7 @@ confirmed
 
 ## Validação
 
-O fake usa a validação do driver configurado para a conexão, então um pedido que o driver recusa também falha no seu teste. Uma conexão não configurada aceita qualquer pedido. Uma conexão configurada cujo driver não está registrado lança `InvalidConfiguration`, como sem o fake.
+O fake usa a validação do driver configurado para a conexão, então um pedido que o driver recusa também falha no seu teste. Uma conexão não configurada aceita qualquer pedido. Uma conexão configurada cujo driver não está registrado lança `InvalidConfiguration` quando um pedido é validado ou enviado. Sem o fake, o `connection()` já a lança.
 
 O `build()` recusa o que o de verdade recusa, como o nome de uma conexão configurada ou um driver não registrado.
 

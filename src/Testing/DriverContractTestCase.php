@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Event;
 use Orchestra\Testbench\TestCase;
 use Saloon\Config;
 use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
 use Throwable;
 
 /**
@@ -60,7 +61,10 @@ abstract class DriverContractTestCase extends TestCase
     /** A secret that no exception may show. Override it when the driver does not take it from the configuration. */
     protected function token(): ?string
     {
-        $token = config("esignature.connections.{$this->driver()->connection()}.token");
+        // Read by key: a dot in the name would reach inside a connection.
+        $connections = config('esignature.connections');
+        $connection = is_array($connections) ? $connections[$this->driver()->connection()] ?? null : null;
+        $token = is_array($connection) ? $connection['token'] ?? null : null;
 
         return is_string($token) ? $token : null;
     }
@@ -188,13 +192,18 @@ abstract class DriverContractTestCase extends TestCase
     public function test_a_submission_survives_storage_and_carries_no_signer(): void
     {
         $this->arrange(Scenario::SubmitSucceeds);
-        $this->assertStorable($this->driver()->submit($this->request()));
+        // One request for both: request() may make other data each time.
+        $request = $this->request();
+
+        $this->assertStorable($this->driver()->submit($request), $request);
     }
 
     public function test_the_submission_of_an_unknown_outcome_can_be_stored_too(): void
     {
         $this->arrange(Scenario::SubmitOutcomeUnknown);
-        $this->assertStorable($this->submitWithUnknownOutcome()->submission);
+        $request = $this->request();
+
+        $this->assertStorable($this->submitWithUnknownOutcome($request)->submission, $request);
     }
 
     public function test_resume_of_a_submission_without_answer_adopts_and_creates_nothing(): void
@@ -305,19 +314,21 @@ abstract class DriverContractTestCase extends TestCase
         $this->fail("No {$class} was raised.");
     }
 
-    private function submitWithUnknownOutcome(): UnknownOutcome
+    private function submitWithUnknownOutcome(?SignatureRequest $request = null): UnknownOutcome
     {
-        return $this->assertContractException(UnknownOutcome::class, fn () => $this->driver()->submit($this->request()));
+        $request ??= $this->request();
+
+        return $this->assertContractException(UnknownOutcome::class, fn () => $this->driver()->submit($request));
     }
 
-    private function assertStorable(Submission $submission): void
+    private function assertStorable(Submission $submission, SignatureRequest $request): void
     {
         $data = $submission->toArray();
 
         $this->assertSame($data, Submission::fromArray($data)->toArray());
 
         $stored = json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).serialize($submission);
-        $signers = $this->request()->signers;
+        $signers = $request->signers;
         $this->assertNotSame([], $signers, 'request() needs a signer.');
 
         foreach ($signers as $signer) {
@@ -331,8 +342,8 @@ abstract class DriverContractTestCase extends TestCase
 
     private function assertNoHttpCall(Closure $call): void
     {
-        // Without a response to give, any request raises before it leaves.
-        $saloon = MockClient::global();
+        // Every request is answered here and recorded, so it is seen even when the driver catches what follows.
+        $saloon = MockClient::global(['*' => MockResponse::make()]);
 
         $call();
 
