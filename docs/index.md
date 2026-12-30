@@ -5,8 +5,51 @@ description: A unified electronic signature API for Laravel. In development, wit
 hero:
   name: Laravel eSignature
   text: One electronic signature API for Laravel
-  tagline: In development. Nothing is released yet.
+  tagline: Send a PDF for signature, follow who signed and receive webhooks. Not released yet.
+  actions:
+    - theme: brand
+      text: Get started
+      link: /guide/getting-started
+    - theme: alt
+      text: What is it?
+      link: /guide/what-is-it
+features:
+  - title: No second document by accident
+    details: An unanswered submission raises `UnknownOutcome` and is never sent again by itself.
+  - title: Webhooks as events
+    details: The signature is checked and each event has a `dedupKey`.
+  - title: Tests without the provider
+    details: '`ESignature::fake()` calls nobody.'
+  - title: Sandbox always explicit
+    details: There is no default, so a real document is never a forgotten setting.
 ---
+
+## In 30 seconds
+
+<!-- php
+ElePHPant\ESignature\Facades\ESignature::fake();
+-->
+
+```php
+use ElePHPant\ESignature\Data\Document;
+use ElePHPant\ESignature\Data\SignatureRequest;
+use ElePHPant\ESignature\Data\Signer;
+use ElePHPant\ESignature\Facades\ESignature;
+
+$request = SignatureRequest::make('Service agreement 2030-017')
+    ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
+    ->signer(new Signer(name: 'Ann Doe', email: 'ann@example.com'));
+
+$submission = ESignature::submit($request); // store it
+
+$remote = ESignature::find($submission->reference());
+
+echo "{$remote->status->value}: {$remote->signedCount} of {$remote->signerCount} signed";
+```
+
+```text
+pending: 0 of 1 signed
+```
 
 ## Providers
 

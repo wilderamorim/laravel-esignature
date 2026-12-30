@@ -145,6 +145,14 @@ export default defineConfig({
   markdown,
   transformPageData: (pageData) => {
     frontmatter.set(pageData.relativePath, pageData.frontmatter)
+
+    // The highlights of the home page are HTML for VitePress, and Markdown for llms.txt.
+    const features = (pageData.frontmatter as Frontmatter).features?.map((feature) => ({
+      ...feature,
+      details: feature.details.replace(/`([^`]+)`/g, '<code>$1</code>'),
+    }))
+
+    return features && { frontmatter: { ...pageData.frontmatter, features } }
   },
   buildEnd: ({ srcDir, outDir, pages }) =>
     writeMarkdown({
