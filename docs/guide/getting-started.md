@@ -7,7 +7,7 @@ description: Install Laravel eSignature, configure the Autentique sandbox, send 
 Send a first PDF through the Autentique sandbox, then test the same code without calling anyone.
 
 ::: warning In development
-Nothing is released yet, so the package is not on Packagist. Version 0.1 sends, reads and downloads documents. Webhooks come before the release.
+Nothing is released yet, so the package is not on Packagist. Version 0.1 sends, reads and downloads documents and receives [webhooks](./webhooks).
 :::
 
 ## Install

@@ -22,6 +22,10 @@ final class ESignatureServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (filter_var($this->app->make('config')->get('esignature.webhooks.enabled'), FILTER_VALIDATE_BOOLEAN)) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/webhooks.php');
+        }
+
         if ($this->app->runningInConsole()) {
             $this->publishes([self::CONFIG => $this->app->configPath('esignature.php')], 'esignature-config');
         }

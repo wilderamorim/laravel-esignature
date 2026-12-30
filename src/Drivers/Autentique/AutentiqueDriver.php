@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace ElePHPant\ESignature\Drivers\Autentique;
 
+use ElePHPant\ESignature\Contracts\Capabilities\ReceivesWebhooks;
 use ElePHPant\ESignature\Contracts\Driver;
 use ElePHPant\ESignature\Data\RemoteRequest;
 use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Submission;
+use ElePHPant\ESignature\Data\WebhookResult;
 use ElePHPant\ESignature\Drivers\Autentique\Requests\CreateDocument;
 use ElePHPant\ESignature\Drivers\Autentique\Requests\DownloadFile;
 use ElePHPant\ESignature\Drivers\Autentique\Requests\SearchDocuments;
@@ -24,6 +26,7 @@ use ElePHPant\ESignature\Exceptions\ProviderRejected;
 use ElePHPant\ESignature\Exceptions\ProviderUnavailable;
 use ElePHPant\ESignature\Exceptions\RateLimited;
 use ElePHPant\ESignature\Exceptions\UnknownOutcome;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
@@ -36,7 +39,7 @@ use SensitiveParameterValue;
  *
  * The settings are read when they are needed, so validate() works without a token, as ESignature::fake() requires.
  */
-final class AutentiqueDriver implements Driver
+final class AutentiqueDriver implements Driver, ReceivesWebhooks
 {
     private const ENDPOINT = 'https://api.autentique.com.br/v2/graphql';
 
@@ -185,6 +188,14 @@ final class AutentiqueDriver implements Driver
             new DownloadFile($url, $this->positive('timeout', 60), $this->positive('connect_timeout', 10)),
             $artifact,
         );
+    }
+
+    public function handleWebhook(Request $request): WebhookResult
+    {
+        $webhook = $this->setting('webhook');
+        $secrets = is_array($webhook) ? $webhook['secrets'] ?? null : null;
+
+        return (new WebhookHandler($this->connection, $secrets))->handle($request);
     }
 
     /**

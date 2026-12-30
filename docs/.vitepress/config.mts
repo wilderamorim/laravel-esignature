@@ -15,7 +15,8 @@ const structuredData: Record<string, string> = JSON.parse(
 function sidebar(
   prefix: string,
   text: Record<
-    | 'start' | 'gettingStarted' | 'choosing' | 'using' | 'requests' | 'submitting' | 'status' | 'errors' | 'providers'
+    | 'start' | 'gettingStarted' | 'choosing' | 'using' | 'requests' | 'submitting' | 'status' | 'webhooks' | 'errors' | 'providers'
+    | 'capabilities'
     | 'project' | 'configuration' | 'testing' | 'customDriver' | 'about' | 'limitations',
     string
   >,
@@ -30,10 +31,11 @@ function sidebar(
         page(text.requests, 'requests'),
         page(text.submitting, 'submitting'),
         page(text.status, 'status-and-download'),
+        page(text.webhooks, 'webhooks'),
         page(text.errors, 'errors'),
       ],
     },
-    { text: text.providers, items: [page('Autentique', 'autentique')] },
+    { text: text.providers, items: [page(text.capabilities, 'capabilities'), page('Autentique', 'autentique')] },
     {
       text: text.project,
       items: [
@@ -131,7 +133,8 @@ export default defineConfig({
         nav: [{ text: 'Guide', link: '/guide/getting-started' }],
         sidebar: sidebar('', {
           start: 'Start here', gettingStarted: 'Getting started', choosing: 'Choosing a provider',
-          using: 'Using the package', requests: 'Requests', submitting: 'Submitting', status: 'Status and download', errors: 'Errors',
+          using: 'Using the package', requests: 'Requests', submitting: 'Submitting', status: 'Status and download', webhooks: 'Webhooks', errors: 'Errors',
+          capabilities: 'Capabilities',
           providers: 'Providers', project: 'In your project', configuration: 'Configuration', testing: 'Testing',
           customDriver: 'Custom drivers', about: 'Good to know', limitations: 'Limitations',
         }),
@@ -155,7 +158,8 @@ export default defineConfig({
         nav: [{ text: 'Guia', link: '/pt/guide/getting-started' }],
         sidebar: sidebar('/pt', {
           start: 'Comece aqui', gettingStarted: 'Primeiros passos', choosing: 'Escolher um provedor',
-          using: 'Usando o pacote', requests: 'Pedidos', submitting: 'Envio', status: 'Status e download', errors: 'Erros',
+          using: 'Usando o pacote', requests: 'Pedidos', submitting: 'Envio', status: 'Status e download', webhooks: 'Webhooks', errors: 'Erros',
+          capabilities: 'Capacidades',
           providers: 'Provedores', project: 'No seu projeto', configuration: 'Configuração', testing: 'Testes',
           customDriver: 'Drivers próprios', about: 'Vale saber', limitations: 'Limitações',
         }),

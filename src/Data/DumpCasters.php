@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ElePHPant\ESignature\Data;
 
 use Closure;
+use ElePHPant\ESignature\Events\BaseProviderEvent;
 use ReflectionFunction;
 use Symfony\Component\VarDumper\Caster\Caster;
 use Symfony\Component\VarDumper\Cloner\AbstractCloner;
@@ -18,7 +19,9 @@ use Symfony\Component\VarDumper\VarDumper;
  */
 final class DumpCasters
 {
-    private const CLASSES = [Document::class, RemoteRequest::class, Signer::class, SignerState::class];
+    private const CLASSES = [
+        BaseProviderEvent::class, Document::class, RemoteRequest::class, Signer::class, SignerState::class,
+    ];
 
     public static function register(): void
     {
@@ -40,7 +43,7 @@ final class DumpCasters
     /**
      * @return array<string, mixed> only the masked view: the real properties are left out
      */
-    public static function cast(Document|RemoteRequest|Signer|SignerState $object): array
+    public static function cast(BaseProviderEvent|Document|RemoteRequest|Signer|SignerState $object): array
     {
         $view = [];
 
