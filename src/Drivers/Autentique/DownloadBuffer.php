@@ -20,7 +20,7 @@ final class DownloadBuffer implements StreamInterface
 
     private bool $exceeded = false;
 
-    /** @var array{int, string, string}|null */
+    /** @phpstan-var array{int, string, string}|null */
     private ?array $errorResponse = null;
 
     public function __construct(public readonly int $maxBytes)
@@ -60,7 +60,7 @@ final class DownloadBuffer implements StreamInterface
         return $this->stream->write($string);
     }
 
-    /** @return array{int, string, string}|null */
+    /** @phpstan-return array{int, string, string}|null */
     public function errorResponse(): ?array
     {
         return $this->errorResponse;
