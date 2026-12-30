@@ -23,7 +23,7 @@ final class SearchDocuments extends Request implements HasBody
           documents(limit: 60, page: 1, name: $name, folder_id: $folderId, onlySandbox: $onlySandbox) {
             data {
               id name created_at
-              signatures { public_id name email action { name } link { short_link } user { name email } }
+              signatures { public_id name email delivery_method action { name } link { short_link } user { name email } }
             }
           }
         }

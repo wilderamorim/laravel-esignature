@@ -536,3 +536,66 @@ test('assertSubmittedCount passes with the number of submits and fails with anot
 
     expect(fn () => $fake->assertSubmittedCount(1))->toThrow(AssertionFailedError::class);
 });
+
+function phoneContract(DeliveryChannel $channel, ?string $name = 'Ann Doe'): SignatureRequest
+{
+    return SignatureRequest::make('Contract')
+        ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
+        ->signer(new Signer(name: $name, phone: '+5511900000000', channel: $channel))
+        ->signer(new Signer(email: 'bob@example.com'))
+        ->signer(new Signer(name: 'Carol Poe', channel: DeliveryChannel::Link));
+}
+
+test('a signer by phone comes without email and signing link, on any connection', function (DeliveryChannel $channel, string $connection): void {
+    $driver = ESignature::fake()->connection($connection);
+
+    $remote = $driver->submit(phoneContract($channel))->remote;
+    assert($remote !== null);
+    [$ann, $bob, $carol] = $remote->signers;
+
+    expect([$ann->name, $ann->email, $ann->signingUrl])->toBe(['Ann Doe', null, null])
+        ->and($bob->email)->toBe('bob@example.com')
+        ->and($carol->signingUrl)->not->toBeNull();
+})->with([DeliveryChannel::WhatsApp, DeliveryChannel::Sms])->with(['testing', 'autentique']);
+
+test('the fake refuses a signer by phone as the driver does', function (): void {
+    $fake = ESignature::fake();
+    $request = SignatureRequest::make('Contract')
+        ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
+        ->signer(new Signer(email: 'ann@example.com', phone: '11900000000', channel: DeliveryChannel::Sms));
+
+    $exception = caught(InvalidRequest::class, fn () => $fake->connection('autentique')->submit($request));
+
+    assert($exception instanceof InvalidRequest);
+    expect(array_keys($exception->errors))->toBe(['signers.0.phone', 'signers.0.channel']);
+    $fake->assertNothingSubmitted();
+});
+
+test('the candidates of resume tell channels and names of signers by phone apart', function (SignatureRequest $other, bool $same): void {
+    $fake = ESignature::fake();
+    $sent = phoneContract(DeliveryChannel::WhatsApp);
+    $fake->submit($other);
+
+    $fake->unknownOutcomeOnNextSubmit(created: false);
+    $outcome = unknownOutcome(fn () => $fake->submit($sent));
+
+    expect(unknownOutcome(fn () => $fake->resume($outcome->submission, $sent))->candidates)->toHaveCount($same ? 1 : 0);
+})->with([
+    'the same' => [fn () => phoneContract(DeliveryChannel::WhatsApp), true],
+    'spaces around the name' => [fn () => phoneContract(DeliveryChannel::WhatsApp, ' Ann Doe '), true],
+    'SMS' => [fn () => phoneContract(DeliveryChannel::Sms), false],
+    'another name' => [fn () => phoneContract(DeliveryChannel::WhatsApp, 'Ann Roe'), false],
+    'no name' => [fn () => phoneContract(DeliveryChannel::WhatsApp, null), false],
+]);
+
+test('an email given with a phone channel is not kept or compared, on a connection without rules', function (): void {
+    $fake = ESignature::fake();
+    $request = contract()->signer(new Signer(email: 'carol@example.com', phone: '+5511900000000', channel: DeliveryChannel::Sms));
+    $fake->unknownOutcomeOnNextSubmit();
+
+    $outcome = unknownOutcome(fn () => $fake->submit($request));
+    $candidates = unknownOutcome(fn () => $fake->resume($outcome->submission, $request))->candidates;
+
+    expect($candidates)->toHaveCount(1)
+        ->and($fake->find($candidates[0])->signers[2]->email)->toBeNull();
+});

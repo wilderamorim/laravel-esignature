@@ -42,6 +42,9 @@ final class ESignatureFake extends ESignatureManager
     /** @var array<string, array<string, RemoteRequest>> the documents of the pretend provider, by connection and id */
     private array $documents = [];
 
+    /** @var array<string, array<string, SignatureRequest>> what each document was made from, by connection and id */
+    private array $requests = [];
+
     private ?ESignatureException $nextException = null;
 
     private ?bool $nextUnknownCreates = null;
@@ -194,12 +197,15 @@ final class ESignatureFake extends ESignatureManager
             $signers[] = new SignerState(
                 id: $id,
                 name: $signer->name,
-                email: $signer->email,
+                // A provider gives no email back for a signer by phone.
+                email: $this->signsByPhone($signer) ? null : $signer->email,
                 role: $signer->role,
                 status: SignerStatus::Pending,
                 signingUrl: $this->signsByLink($signer) ? "https://example.test/sign/{$reference->id}/{$id}" : null,
             );
         }
+
+        $this->requests[$reference->connection][$reference->id] = $request;
 
         return $this->documents[$reference->connection][$reference->id] = new RemoteRequest(
             $reference,
@@ -227,6 +233,16 @@ final class ESignatureFake extends ESignatureManager
     }
 
     /**
+     * The request a stored document was made from, which keeps the channel of each signer.
+     *
+     * @internal
+     */
+    public function requestOf(RequestReference $reference): SignatureRequest
+    {
+        return $this->requests[$reference->connection][$reference->id];
+    }
+
+    /**
      * @return list<RemoteRequest>
      *
      * @internal
@@ -245,6 +261,16 @@ final class ESignatureFake extends ESignatureManager
     {
         return $signer->channel === DeliveryChannel::Link
             || ($signer->channel === null && $signer->email === null && $signer->phone === null);
+    }
+
+    /**
+     * Whether the provider would send the signer a message by phone.
+     *
+     * @internal
+     */
+    public function signsByPhone(Signer $signer): bool
+    {
+        return $signer->channel === DeliveryChannel::WhatsApp || $signer->channel === DeliveryChannel::Sms;
     }
 
     private function answer(RequestReference $reference, ?string $signerId, SignerStatus $answer, ?string $reason = null): void

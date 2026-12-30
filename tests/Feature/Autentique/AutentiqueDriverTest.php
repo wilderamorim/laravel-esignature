@@ -16,6 +16,7 @@ use ElePHPant\ESignature\Drivers\Autentique\Requests\DownloadFile;
 use ElePHPant\ESignature\Drivers\Autentique\Requests\GetDocument;
 use ElePHPant\ESignature\Drivers\Autentique\Requests\SearchDocuments;
 use ElePHPant\ESignature\Enums\Artifact;
+use ElePHPant\ESignature\Enums\DeliveryChannel;
 use ElePHPant\ESignature\Enums\Status;
 use ElePHPant\ESignature\Events\SubmissionRejected;
 use ElePHPant\ESignature\Events\SubmissionStarted;
@@ -756,3 +757,81 @@ test('a clock difference that makes no sense is a configuration error', function
     failure(fn () => autentique(['reconcile_skew' => $skew])->resume(unanswered(), agreement()), InvalidConfiguration::class);
     $sent->assertNothingSent();
 })->with([-1, 'soon']);
+
+function byPhoneAgreement(): SignatureRequest
+{
+    return SignatureRequest::make('Service agreement 2030-017')
+        ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
+        ->signer(new Signer(name: 'Ann Doe', phone: '+5511900000000', channel: DeliveryChannel::WhatsApp))
+        ->signer(new Signer(phone: '+5511900000001', channel: DeliveryChannel::Sms));
+}
+
+test('a signer by phone is sent with its delivery method, and comes back without email or link', function (): void {
+    $mock = answer(Payloads::created(['signatures' => [
+        Payloads::signature(['public_id' => 'signer-1', 'name' => 'Ann Doe', 'delivery_method' => 'DELIVERY_METHOD_WHATSAPP']),
+        Payloads::signature(['public_id' => 'signer-2', 'delivery_method' => 'DELIVERY_METHOD_SMS']),
+    ]]));
+
+    $submission = autentique()->submit(byPhoneAgreement());
+
+    $mock->assertSent(function (CreateDocument $request, Response $response): bool {
+        [$operations] = sentVariables($response->getPendingRequest());
+
+        expect($operations['variables']['signers'])->toBe([
+            ['name' => 'Ann Doe', 'phone' => '+5511900000000', 'delivery_method' => 'DELIVERY_METHOD_WHATSAPP', 'action' => 'SIGN'],
+            ['phone' => '+5511900000001', 'delivery_method' => 'DELIVERY_METHOD_SMS', 'action' => 'SIGN'],
+        ])->and($operations['query'])->toContain('public_id name email delivery_method action');
+
+        return true;
+    });
+
+    assert($submission->remote !== null);
+    [$ann, $other] = $submission->remote->signers;
+
+    expect([$ann->id, $ann->name, $ann->email, $ann->signingUrl])->toBe(['signer-1', 'Ann Doe', null, null])
+        ->and([$other->id, $other->name, $other->email, $other->signingUrl])->toBe(['signer-2', null, null, null]);
+});
+
+test('the queries that read a document ask for the delivery method', function (string $class, Closure $call): void {
+    /** @var class-string<GetDocument|SearchDocuments> $class */
+    $mock = MockClient::global([
+        GetDocument::class => found(),
+        SearchDocuments::class => MockResponse::make(Payloads::listed()),
+    ]);
+
+    try {
+        $call();
+    } catch (UnknownOutcome) {
+        // The answer of a resume without a remote id.
+    }
+
+    $mock->assertSent(function (GetDocument|SearchDocuments $request, Response $response) use ($class): bool {
+        $body = $response->getPendingRequest()->body();
+        assert($body instanceof JsonBodyRepository);
+
+        expect($request)->toBeInstanceOf($class)
+            ->and($body->all()['query'])->toContain('public_id name email delivery_method action');
+
+        return true;
+    });
+})->with([
+    'find' => [GetDocument::class, fn () => autentique()->find(new RequestReference('tenant', 'document-1'))],
+    'search' => [SearchDocuments::class, fn () => autentique()->resume(unanswered(), agreement())],
+]);
+
+test('resume finds the document of a request by phone', function (): void {
+    MockClient::global([SearchDocuments::class => MockResponse::make(Payloads::listed([
+        listedDocument(['signatures' => [
+            Payloads::signature(['name' => 'Ann Doe', 'delivery_method' => 'DELIVERY_METHOD_WHATSAPP', 'user' => ['name' => 'Ann Account', 'email' => 'ann@example.com']]),
+            Payloads::signature(['delivery_method' => 'DELIVERY_METHOD_SMS']),
+        ]]),
+        listedDocument(['id' => 'document-2', 'signatures' => [
+            Payloads::signature(['name' => 'Ann Doe', 'delivery_method' => 'DELIVERY_METHOD_SMS']),
+            Payloads::signature(['delivery_method' => 'DELIVERY_METHOD_WHATSAPP']),
+        ]]),
+    ]))]);
+
+    $exception = failure(fn () => autentique()->resume(unanswered(), byPhoneAgreement()), UnknownOutcome::class);
+
+    expect(array_column($exception->candidates, 'id'))->toBe(['document-1']);
+});
