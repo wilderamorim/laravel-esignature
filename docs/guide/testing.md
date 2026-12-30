@@ -16,7 +16,7 @@ Nothing is released yet, and the Autentique driver does not exist. The examples 
 
 ## Fake the package
 
-Call `fake()` at the start of the test, before your code takes the manager or a driver. It replaces the manager in the facade and in the container. From then on every connection is a fake driver, including the ones made with `build()`.
+Call `fake()` at the start of the test, before your code takes the manager or a driver. It replaces the manager in the facade and in the container. From then on every connection is a fake driver, including the ones made with `build()`. A manager or driver taken before `fake()` stays real: it calls the provider, and the assertions do not see it.
 
 ```php
 use ElePHPant\ESignature\Data\Document;
@@ -186,6 +186,7 @@ The fake uses the validation of the driver configured for the connection, so a r
 
 ## What the fake does not do
 
+- It does not fail on a connection name that is not configured. After a submission made with `build()`, `ESignature::find()`, `download()` and `resume()` pass in the test, while in your application the real manager raises `InvalidConfiguration`. Call them on the driver: `ESignature::build(...)->find($reference)`.
 - It does not apply plan rules, limits or deadlines. An expired request stays pending.
 - It sends no webhook. To test your listener, dispatch the event yourself.
 - It has no capabilities.

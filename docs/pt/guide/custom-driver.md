@@ -79,7 +79,7 @@ Estenda e escreva três métodos:
 | Cenário | O provedor simulado precisa |
 |---|---|
 | `SubmitSucceeds` | Aceitar o envio |
-| `SubmitRejected` | Recusar, para o `submit()` lançar `ProviderRejected` |
+| `SubmitRejected` | Recusar, para o `submit()` lançar `ProviderRejected`, e responder às leituras do `resume()` sem encontrar nada |
 | `SubmitOutcomeUnknown` | Não responder ao envio e responder às leituras do `resume()` |
 | `SubmitRateLimited` | Limitar as chamadas, para o `submit()` lançar `RateLimited` |
 | `RequestPending` | Aceitar e informar o pedido como pendente, com o título do `request()` |
@@ -94,17 +94,22 @@ A suíte confere que:
 
 1. o `validate()` não faz chamada HTTP;
 2. um pedido inválido é recusado antes de qualquer chamada HTTP e sem eventos;
-3. os eventos saem na ordem no sucesso, na recusa e no resultado desconhecido;
+3. os eventos saem na ordem no sucesso, na recusa e no resultado desconhecido. Nada é enviado quando um listener de `SubmissionStarted` falha, e nenhum envio de resultado desconhecido é anunciado como concluído;
 4. a `Submission` sobrevive a `toArray()` e `fromArray()` e não carrega signatário;
-5. o `resume()` nunca cria nem adota documento;
+5. o `resume()` nunca cria nem adota documento, e recusa um pedido com outro título ou outro conteúdo;
 6. as exceções são as do pacote, sem `previous` e sem o token na mensagem.
 
-No `resume()`, a suíte olha os eventos, a submissão que vem na exceção e a quantidade de candidatos. Uma escrita que não muda nada disso passa despercebida, então confira num teste seu.
+Duas coisas ficam fora do alcance da suíte, então confira em testes seus:
+
+- No `resume()`, ela olha os eventos, a submissão que vem na exceção e os candidatos. Uma escrita que não muda nada disso passa despercebida.
+- No `validate()`, ela só tenta um pedido sem nada dentro. Teste cada regra do seu driver.
 
 O token conferido é o de `esignature.connections.{nome}.token`. Se o seu driver o tira de outro lugar, sobrescreva `token()`.
 
 ::: warning O que a suíte não vê
-Ela vê as chamadas feitas com o [Saloon](https://docs.saloon.dev) e recusa as que não têm mock. Outros clientes HTTP ela não vê, inclusive o `Http` do Laravel. Num driver assim, escreva um teste seu para as chamadas que ele não pode fazer.
+Ela conta as chamadas feitas com o [Saloon](https://docs.saloon.dev) e recusa as que não têm mock. Outros clientes HTTP ela não vê, inclusive o `Http` do Laravel. Com um deles, sobrescreva `providerCalls()` para devolver quantas chamadas chegaram ao provedor, como faz o teste acima. Sem isso, as conferências sobre chamadas ao provedor não provam nada.
 :::
 
-Para testar uma aplicação que usa o seu driver, o `ESignature::fake()` chama o `validate()` dele e nada mais. Veja [Testes](./testing).
+A suíte liga o `Saloon\Config::preventStrayRequests()`, que continua ligado pelo resto do processo de testes. Um teste posterior que envie uma requisição do Saloon sem mock falha. A suíte liga uma vez só: se os seus testes chamarem `Saloon\Config::allowStrayRequests()`, ela não liga de novo.
+
+Para testar uma aplicação que usa o seu driver, o `ESignature::fake()` cria o driver com a sua factory e só chama o `validate()` dele. Nem a factory nem o construtor podem fazer chamada HTTP. Veja [Testes](./testing).

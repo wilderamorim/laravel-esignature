@@ -79,7 +79,7 @@ Extend it and write three methods:
 | Scenario | The fake provider has to |
 |---|---|
 | `SubmitSucceeds` | Accept the submission |
-| `SubmitRejected` | Refuse it, so that `submit()` raises `ProviderRejected` |
+| `SubmitRejected` | Refuse it, so that `submit()` raises `ProviderRejected`, and answer the reads of `resume()` with nothing found |
 | `SubmitOutcomeUnknown` | Give no answer, and answer the reads of `resume()` |
 | `SubmitRateLimited` | Limit the rate, so that `submit()` raises `RateLimited` |
 | `RequestPending` | Accept it and report it as pending, with the title of `request()` |
@@ -94,17 +94,22 @@ The suite checks that:
 
 1. `validate()` makes no HTTP call;
 2. an invalid request is refused before any HTTP call and without events;
-3. the events come in order on success, on refusal and on an unknown outcome;
+3. the events come in order on success, on refusal and on an unknown outcome. Nothing is sent when a listener of `SubmissionStarted` fails, and no submission with an unknown outcome is announced as completed;
 4. a `Submission` survives `toArray()` and `fromArray()` and carries no signer;
-5. `resume()` never creates nor adopts a document;
+5. `resume()` never creates nor adopts a document, and refuses a request with another title or other contents;
 6. the exceptions are the ones of the package, with no `previous` and no token in the message.
 
-For `resume()`, the suite looks at the events, at the submission in the exception and at the number of candidates. A write that changes none of these goes unnoticed, so check it in a test of your own.
+Two things are beyond the suite, so check them in tests of your own:
+
+- For `resume()`, it looks at the events, at the submission in the exception and at the candidates. A write that changes none of these goes unnoticed.
+- For `validate()`, it only tries a request with nothing in it. Test each rule of your driver.
 
 The token checked is the one in `esignature.connections.{name}.token`. If your driver takes it from somewhere else, override `token()`.
 
 ::: warning What the suite cannot see
-It sees the requests made with [Saloon](https://docs.saloon.dev) and refuses the ones without a mock. It does not see other HTTP clients, `Http` of Laravel included. With such a driver, add a test of your own for the calls it must not make.
+It counts the requests made with [Saloon](https://docs.saloon.dev) and refuses the ones without a mock. It does not see other HTTP clients, `Http` of Laravel included. With one of those, override `providerCalls()` so that it returns how many calls reached the provider, as the test above does. Without it, the checks about calls to the provider prove nothing.
 :::
 
-To test an application that uses your driver, `ESignature::fake()` calls its `validate()` and nothing else. See [Testing](./testing).
+The suite turns on `Saloon\Config::preventStrayRequests()`, which stays on for the rest of the test process, so a later test that sends a Saloon request without a mock fails. The suite turns it on only once: if your tests call `Saloon\Config::allowStrayRequests()`, it does not turn it on again.
+
+To test an application that uses your driver, `ESignature::fake()` builds the driver with your factory and calls only its `validate()`. Neither the factory nor the constructor may make an HTTP call. See [Testing](./testing).
