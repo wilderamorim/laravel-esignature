@@ -7,11 +7,9 @@ use ElePHPant\ESignature\Data\RemoteRequest;
 use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Signer;
-use ElePHPant\ESignature\Data\SignerState;
 use ElePHPant\ESignature\Data\Submission;
 use ElePHPant\ESignature\Drivers\Autentique\Reconciler;
 use ElePHPant\ESignature\Enums\DeliveryChannel;
-use ElePHPant\ESignature\Enums\SignerStatus;
 use ElePHPant\ESignature\Enums\Status;
 
 /** Sent by submission() at 2030-01-02 03:04:05.123456 -03:00, which is 06:04:05 UTC. */
@@ -27,36 +25,43 @@ function contractRequest(Signer ...$signers): SignatureRequest
     );
 }
 
-function byEmail(string $email, ?string $name = null): SignerState
+/** @return array<string, mixed> a signature of a signer invited by email */
+function byEmail(?string $email, ?string $name = null): array
 {
-    return new SignerState('s', $name, $email, null, SignerStatus::Pending);
+    return ['name' => $name, 'email' => $email, 'action' => ['name' => 'SIGN'], 'link' => null];
 }
 
-function byLink(?string $name, ?string $email = null): SignerState
+/** @return array<string, mixed> a signature of a signer by link */
+function byLink(?string $name, ?string $accountEmail = null): array
 {
-    return new SignerState('s', $name, $email, null, SignerStatus::Pending, 'https://example.test/sign');
+    return [
+        'name' => $name,
+        'email' => null,
+        'action' => ['name' => 'SIGN'],
+        'link' => ['short_link' => 'https://example.test/sign'],
+        'user' => $accountEmail === null ? null : ['email' => $accountEmail],
+    ];
 }
 
-/** @param ?list<SignerState> $signers */
+/** @param ?list<mixed> $signatures */
 function listedAs(
-    ?array $signers = null,
+    ?array $signatures = null,
     string $id = 'document-1',
     ?string $title = 'Contract',
     ?string $createdAt = '2030-01-02T06:04:06Z',
 ): RemoteRequest {
-    $signers ??= [byEmail('ann@example.com'), byLink('Bob Roe')];
-
     return new RemoteRequest(
         new RequestReference('autentique', $id),
         $title,
         Status::Pending,
         null,
-        count($signers),
         0,
         0,
-        $signers,
+        0,
+        [],
         $createdAt === null ? null : new DateTimeImmutable($createdAt),
         null,
+        ['signatures' => $signatures ?? [byEmail('ann@example.com'), byLink('Bob Roe')]],
     );
 }
 
@@ -95,15 +100,18 @@ test('a document without an id is not a candidate', function (): void {
     expect(candidatesOf([listedAs(id: '')]))->toBe([]);
 });
 
-test('the signers have to be the same ones', function (array $signers, bool $matches): void {
-    /** @var list<SignerState> $signers */
-    expect(candidatesOf([listedAs($signers)]) !== [])->toBe($matches);
+test('the signers have to be the same ones', function (array $signatures, bool $matches): void {
+    /** @var list<mixed> $signatures */
+    expect(candidatesOf([listedAs($signatures)]) !== [])->toBe($matches);
 })->with([
     'another order' => [[byLink('Bob Roe'), byEmail('ann@example.com')], true],
     'another case of the email' => [[byEmail('ANN@Example.com'), byLink('Bob Roe')], true],
     'the provider knows another name of an email signer' => [[byEmail('ann@example.com', 'Ann D.'), byLink('Bob Roe')], true],
-    'a link signer with a known email' => [[byEmail('ann@example.com'), byLink('Bob Roe', 'bob@example.com')], true],
-    'a link signer whose link is no longer given' => [[byEmail('ann@example.com'), new SignerState('s', 'Bob Roe', null, null, SignerStatus::Signed)], true],
+    'an email signer that was given a link later' => [[['email' => 'ann@example.com', 'action' => ['name' => 'SIGN'], 'link' => ['short_link' => 'https://example.test/sign']], byLink('Bob Roe')], true],
+    'a link signer with an account' => [[byEmail('ann@example.com'), byLink('Bob Roe', 'bob@example.com')], true],
+    'a link signer named by the account' => [[byEmail('ann@example.com'), ['email' => null, 'action' => ['name' => 'SIGN'], 'user' => ['name' => 'Bob Roe']]], true],
+    'the owner of the account, without an action' => [[byEmail('ann@example.com'), byLink('Bob Roe'), ['email' => 'owner@example.com', 'action' => null]], true],
+    'something that is not a signature' => [['text', byEmail('ann@example.com'), byLink('Bob Roe')], true],
     'one less' => [[byEmail('ann@example.com')], false],
     'one more' => [[byEmail('ann@example.com'), byLink('Bob Roe'), byLink('Carl')], false],
     'another email' => [[byEmail('other@example.com'), byLink('Bob Roe')], false],
@@ -150,4 +158,10 @@ test('a blank email is no email', function (): void {
     $request = contractRequest(new Signer(name: 'Bob Roe', email: '  '));
 
     expect(candidatesOf([listedAs([byLink('Bob Roe')])], $request))->toBe(['document-1']);
+});
+
+test('a document without a list of signatures has no signer', function (): void {
+    $document = new RemoteRequest(new RequestReference('autentique', 'document-1'), 'Contract', Status::Unknown, null, 0, 0, 0, [], new DateTimeImmutable('2030-01-02T06:04:06Z'), null);
+
+    expect(candidatesOf([$document]))->toBe([]);
 });

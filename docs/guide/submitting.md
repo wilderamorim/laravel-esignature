@@ -176,7 +176,6 @@ MockClient::global([MockResponse::make(['data' => ['createDocument' => ['id' => 
 -->
 
 ```php
-use ElePHPant\ESignature\Exceptions\ESignatureException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
@@ -199,18 +198,16 @@ final class SendContract implements ShouldQueue
                 return; // sent, or may have been
             }
 
-            Cache::forever($key, []); // stays if the worker dies from here on
+            $request = $this->request();
+            ESignature::validate($request); // an invalid request leaves no mark
+            Cache::forever($key, []); // stays on any failure from here on
 
             try {
-                $submission = ESignature::submit($this->request());
+                $submission = ESignature::submit($request);
             } catch (UnknownOutcome $exception) {
                 Cache::forever($key, $exception->submission->toArray()); // to resume() later
 
                 return;
-            } catch (ESignatureException $exception) {
-                Cache::forget($key); // certainly nothing was created
-
-                throw $exception;
             }
 
             Cache::forever($key, $submission->toArray());
@@ -236,6 +233,8 @@ store false
 sent
 document-2
 ```
+
+Any other failure fails the job and leaves the empty mark. Remove it only when you know that nothing was created. `SubmissionRejected` is dispatched only then, so its listener is a good place. Do not decide it by the class of the exception: a listener of `SubmissionStepCompleted` can throw any of them after the document was created.
 
 ## Errors
 
