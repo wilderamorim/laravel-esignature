@@ -18,7 +18,7 @@ function sidebar(
   text: Record<
     | 'start' | 'whatIsIt' | 'gettingStarted' | 'choosing' | 'using' | 'requests' | 'submitting' | 'status' | 'webhooks' | 'errors'
     | 'providers' | 'capabilities'
-    | 'project' | 'configuration' | 'testing' | 'customDriver' | 'aiAssistants' | 'about' | 'limitations',
+    | 'project' | 'configuration' | 'testing' | 'customDriver' | 'aiAssistants' | 'about' | 'security' | 'limitations',
     string
   >,
 ) {
@@ -46,7 +46,7 @@ function sidebar(
         page(text.aiAssistants, 'ai-assistants'),
       ],
     },
-    { text: text.about, items: [page(text.limitations, 'limitations')] },
+    { text: text.about, items: [page(text.security, 'security'), page(text.limitations, 'limitations')] },
   ]
 }
 
@@ -81,14 +81,14 @@ const menu = {
     using: 'Using the package', requests: 'Requests', submitting: 'Submitting', status: 'Status and download', webhooks: 'Webhooks', errors: 'Errors',
     capabilities: 'Capabilities',
     providers: 'Providers', project: 'In your project', configuration: 'Configuration', testing: 'Testing',
-    customDriver: 'Custom drivers', aiAssistants: 'Use with AI assistants', about: 'Good to know', limitations: 'Limitations',
+    customDriver: 'Custom drivers', aiAssistants: 'Use with AI assistants', about: 'Good to know', security: 'Security', limitations: 'Limitations',
   }),
   pt: sidebar('/pt', {
     start: 'Comece aqui', whatIsIt: 'O que é?', gettingStarted: 'Primeiros passos', choosing: 'Escolher um provedor',
     using: 'Usando o pacote', requests: 'Pedidos', submitting: 'Envio', status: 'Status e download', webhooks: 'Webhooks', errors: 'Erros',
     capabilities: 'Capacidades',
     providers: 'Provedores', project: 'No seu projeto', configuration: 'Configuração', testing: 'Testes',
-    customDriver: 'Drivers próprios', aiAssistants: 'Usar com assistentes de IA', about: 'Vale saber', limitations: 'Limitações',
+    customDriver: 'Drivers próprios', aiAssistants: 'Usar com assistentes de IA', about: 'Vale saber', security: 'Segurança', limitations: 'Limitações',
   }),
 }
 
