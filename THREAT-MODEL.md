@@ -49,7 +49,7 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   Source: `docs/guide/limitations.md`.
 - N3 Serialized queue payloads holding the personal data of a `SignatureRequest`, a `Signer` or a webhook event with a
   signer or a request. Reason: documented limit. Source: `docs/guide/limitations.md`.
-- N5 A number typed by a user of the application gets an unwanted message and spends credit of the account. The
+- N5 A number typed by a user of the application gets an unwanted message and may spend credit of the account. The
   package checks the shape of the number only: limiting and authorizing who may send, how often and to which numbers
   belongs to the application. Reason: trusted principal. Source: `docs/guide/autentique.md`.
 - N4 The public `raw` of an event, or the request itself, read by a logger, an error page or a monitoring tool of the
