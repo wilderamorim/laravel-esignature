@@ -7,7 +7,7 @@ description: What Laravel eSignature does not do and what has not been verified 
 This page lists what the package does not do and what has not been verified.
 
 ::: warning In development
-Nothing is released yet. The [Autentique](./autentique) driver sends documents. Its `resume()`, `find()` and `download()` raise `UnsupportedFeature`, and it has no webhooks yet.
+Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, reads and downloads. It has no webhooks yet.
 :::
 
 ## Not in version 0.1
@@ -17,6 +17,10 @@ Nothing is released yet. The [Autentique](./autentique) driver sends documents. 
 - Signature position, templates, embedded signing, biometrics, SMS verification and ICP-Brasil certificates.
 - Blank and black endorsement, reminders and organization management.
 - A database, a queued job or automatic retries. Your application stores what it needs and decides when to try again.
+
+## Resume
+
+`resume()` never adopts a document. It reads only the first page of the search, sees only the folder of the request and validates the request again, so an expired deadline stops it. See [Submitting](./submitting#resume).
 
 ## Not verified
 

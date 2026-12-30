@@ -7,7 +7,7 @@ description: "O driver Autentique do Laravel eSignature: token, sandbox, regras 
 O driver da [Autentique](https://www.autentique.com.br), que cria e envia o documento numa única chamada à API GraphQL dela.
 
 ::: warning Em desenvolvimento
-Nada foi publicado ainda. O driver valida e envia. `resume()`, `find()` e `download()` lançam `UnsupportedFeature`, e ainda não há webhooks.
+Nada foi publicado ainda. O driver valida, envia, retoma, consulta e baixa. Ainda não há webhooks.
 :::
 
 ## Opções
@@ -19,6 +19,7 @@ Nada foi publicado ainda. O driver valida e envia. `resume()`, `find()` e `downl
 | `sandbox` | Obrigatório, `true` ou `false`. Não há padrão |
 | `endpoint` | O endereço da API. Precisa ser `https` |
 | `timeout`, `connect_timeout` | Segundos. 60 e 10 |
+| `reconcile_skew` | Segundos de diferença de relógio que o `resume()` tolera. 300 |
 | `max_file_bytes` | O maior arquivo aceito. 5 MB, o limite visto no plano gratuito; aumente se o seu plano aceitar mais |
 
 O `validate()` não precisa de token, então [o fake](./testing) aplica essas regras nos seus testes.
@@ -88,14 +89,22 @@ O `expiresAt()` vai como prazo, em UTC. A Autentique aceita, mas se ele impede a
 
 O `cpf` vai junto do signatário, só os dígitos. Se a Autentique passa a exigir aquele CPF para assinar não foi verificado. Não conte com ele como prova de identidade.
 
+## Leitura
+
+[Status e download](./status-and-download) explica o status derivado e os arquivos, e [Envio](./submitting#retomar) a retomada. O dono da conta fica fora dos signatários em toda leitura.
+
 ## O que o provedor recebe
 
 O título, a mensagem, o prazo, o arquivo e, de cada signatário, o nome, o e-mail, o telefone, o papel e o CPF que você informar. São dados pessoais: confira a sua base para enviá-los.
 
 ## Visto no sandbox
 
-Conferido em 29/12/2026:
+Conferido em 29 e 30/12/2026:
 
+- o arquivo assinado baixou enquanto um de dois signatários não tinha assinado;
+- os endereços dos arquivos baixaram sem autenticação;
+- um id desconhecido e um documento excluído respondem o mesmo erro;
+- um documento dentro de uma pasta não aparece na lista sem a pasta;
 - o sandbox envia e-mail de verdade;
 - a Autentique reescreve o PDF, então o arquivo armazenado é diferente do seu;
 - o dono da conta aparece como uma assinatura a mais, sem papel. O driver a deixa de fora;
