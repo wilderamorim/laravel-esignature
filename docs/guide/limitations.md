@@ -20,14 +20,14 @@ Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, r
 
 ## Resume
 
-`resume()` never adopts a document. It reads only the first page of the search, sees only the folder of the request and validates the request again, so an expired deadline stops it. See [Submitting](./submitting#resume).
+`resume()` never adopts a document. It reads only the first page of the search, sees only the folder of the request and validates the request again, so a request whose deadline has passed has to be built again without `expiresAt()`. See [Submitting](./submitting#resume).
 
 ## Not verified
 
 - Delivery by WhatsApp and by SMS has not been tested.
 - A CPF sent with a signer is not guaranteed to restrict who signs: in one sandbox test, an account with another CPF signed. A signer without an account was not tested.
 - In a sortable document, only the invitation of the first signer was observed, not the next one after it signs.
-- `Completed` is derived from the counters. It was seen with one signer, not with two or more.
+- `Completed` is derived from the counters. In the sandbox it was seen with one signer and with two signing in parallel, one sample each. Three or more signers and signing in order were not seen.
 - That a rate limit refuses a creation before doing anything.
 
 ## File integrity

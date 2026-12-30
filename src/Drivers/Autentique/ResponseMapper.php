@@ -69,7 +69,7 @@ final class ResponseMapper
             return Status::Unknown;
         }
 
-        // Derived from the counters. Seen with one signer, not yet with two or more (pending test P2).
+        // Derived from the counters. Seen in the sandbox with one signer and, once, with two signing in parallel.
         if ($signed >= $signatures) {
             return Status::Completed;
         }

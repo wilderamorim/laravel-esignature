@@ -20,14 +20,14 @@ Nada foi publicado ainda. O driver da [Autentique](./autentique) envia, retoma, 
 
 ## Retomada
 
-O `resume()` nunca adota um documento. Ele lê só a primeira página da busca, enxerga só a pasta do pedido e valida o pedido de novo, então um prazo vencido o impede. Veja [Envio](./submitting#retomar).
+O `resume()` nunca adota um documento. Ele lê só a primeira página da busca, enxerga só a pasta do pedido e valida o pedido de novo, então um pedido com prazo vencido precisa ser montado de novo sem o `expiresAt()`. Veja [Envio](./submitting#retomar).
 
 ## Não verificado
 
 - O envio por WhatsApp e por SMS não foi testado.
 - Não há garantia de que o CPF enviado com o signatário restrinja quem assina: num teste em sandbox, uma conta com outro CPF assinou. Signatário sem conta não foi testado.
 - Num documento sequencial, só o convite do primeiro signatário foi observado, não o do seguinte depois que ele assina.
-- O `Completed` vem dos contadores. Foi visto com um signatário, não com dois ou mais.
+- O `Completed` vem dos contadores. No sandbox, foi visto com um signatário e com dois assinando em paralelo, uma amostra de cada. Três ou mais signatários e a assinatura em ordem não foram vistos.
 - Que o limite de requisições recusa uma criação antes de fazer qualquer coisa.
 
 ## Integridade do arquivo
