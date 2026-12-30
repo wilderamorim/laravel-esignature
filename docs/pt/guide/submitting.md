@@ -7,7 +7,7 @@ description: Envie um PDF para assinatura com o Laravel eSignature, guarde a sub
 O `submit()` envia o pedido ao provedor. Ele pode terminar de três jeitos: o documento foi criado, com certeza não foi criado, ou ninguém sabe.
 
 ::: warning Em desenvolvimento
-Nada foi publicado ainda. A Autentique envia e retoma. Ainda não há webhooks.
+Nada foi publicado ainda. A Autentique envia e retoma. O que acontece depois do envio chega por [webhook](./webhooks).
 :::
 
 ## A submissão

@@ -18,9 +18,9 @@ Every exception of the package extends `ESignatureException`, which has the publ
 | `ProviderUnavailable` | A read failed | `httpStatus` | Yes |
 | `RequestNotFound` | The provider does not know the id, or the document was deleted | `reference` | No |
 | `ArtifactNotAvailable` | The file is not available yet | `artifact` | Yes, later |
-| `InvalidWebhook` | A webhook could not be verified | | The provider repeats it |
+| `InvalidWebhook` | The signature of a webhook is missing or wrong, or no secret is configured | | The provider repeats it |
 
-`find()`, `download()` and `resume()` can raise `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` and `ProviderRejected`. Only `download()` raises `ArtifactNotAvailable`. See [Status and download](./status-and-download). `InvalidWebhook` belongs to webhooks, which the Autentique driver does not have yet.
+`find()`, `download()` and `resume()` can raise `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` and `ProviderRejected`. Only `download()` raises `ArtifactNotAvailable`. See [Status and download](./status-and-download). `InvalidWebhook` comes from `handleWebhook()`. The route of the package turns it into a 401 and does not log it, so a wrong secret shows up as refused deliveries at the provider. See [Webhooks](./webhooks).
 
 That a rate limit refuses the request before doing anything is our reading of HTTP 429. It could not be verified with a creation.
 

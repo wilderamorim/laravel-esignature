@@ -7,7 +7,7 @@ description: "The Autentique driver of Laravel eSignature: token, sandbox, valid
 The driver for [Autentique](https://www.autentique.com.br), which creates and sends a document in one call to its GraphQL API.
 
 ::: warning In development
-Nothing is released yet. The driver validates, sends, resumes, reads and downloads. There are no webhooks yet.
+Nothing is released yet. The driver validates, sends, resumes, reads, downloads and receives webhooks.
 :::
 
 ## Settings
@@ -21,6 +21,7 @@ Nothing is released yet. The driver validates, sends, resumes, reads and downloa
 | `timeout`, `connect_timeout` | Seconds. 60 and 10 |
 | `reconcile_skew` | Seconds of clock difference that `resume()` tolerates. 300 |
 | `max_file_bytes` | The largest file accepted. 5 MB, the limit seen on the free plan; raise it if your plan accepts more |
+| `webhook.secrets` | The secrets of your webhook endpoints, one for each. See [Webhooks](./webhooks) |
 
 `validate()` needs no token, so [the fake](./testing) applies these rules in your tests.
 
@@ -92,6 +93,10 @@ A `cpf` is sent with the signer, digits only. **There is no guarantee that it re
 ## Reading
 
 [Status and download](./status-and-download) explains the derived status and the files, and [Submitting](./submitting#resume) the resume. The owner of the account is left out of the signers in every read.
+
+## Webhooks
+
+Two endpoints, documents and signatures, both in JSON, each with its secret. [Webhooks](./webhooks) has the events, the answers and what your listeners must do. The body the provider sends holds more personal data than what you sent, such as birth date, IP address and location of the signers.
 
 ## What the provider receives
 

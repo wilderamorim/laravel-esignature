@@ -35,7 +35,7 @@ test('a guide page gets its own structured data, and a part nobody generates is 
     file_put_contents($root.'/docs/parts/old.md', 'old');
     $parts = new Parts($root);
 
-    expect($parts->stale())->toBe(['site.json', 'old.md']);
+    expect($parts->stale())->toBe(['site.json', 'en/capabilities.md', 'pt/capabilities.md', 'old.md']);
 
     $parts->write();
 
@@ -43,6 +43,11 @@ test('a guide page gets its own structured data, and a part nobody generates is 
         ->and(file_get_contents($root.'/docs/parts/site.json'))->toContain('guide/requests.md', 'TechArticle')
         ->and(is_file($root.'/docs/parts/old.md'))->toBeFalse();
 
-    array_map(unlink(...), [$root.'/docs/guide/requests.md', $root.'/docs/parts/site.json']);
-    array_map(rmdir(...), [$root.'/docs/guide', $root.'/docs/parts', $root.'/docs', $root]);
+    array_map(unlink(...), [
+        $root.'/docs/guide/requests.md', $root.'/docs/parts/site.json',
+        $root.'/docs/parts/en/capabilities.md', $root.'/docs/parts/pt/capabilities.md',
+    ]);
+    array_map(rmdir(...), [
+        $root.'/docs/guide', $root.'/docs/parts/en', $root.'/docs/parts/pt', $root.'/docs/parts', $root.'/docs', $root,
+    ]);
 });

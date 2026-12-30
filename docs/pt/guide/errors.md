@@ -18,9 +18,9 @@ Toda exceção do pacote estende `ESignatureException`, que tem o público `conn
 | `ProviderUnavailable` | Uma leitura falhou | `httpStatus` | Sim |
 | `RequestNotFound` | O provedor não conhece o id, ou o documento foi excluído | `reference` | Não |
 | `ArtifactNotAvailable` | O arquivo ainda não está disponível | `artifact` | Sim, depois |
-| `InvalidWebhook` | Um webhook não pôde ser conferido | | O provedor repete |
+| `InvalidWebhook` | A assinatura de um webhook falta ou está errada, ou não há segredo configurado | | O provedor repete |
 
-`find()`, `download()` e `resume()` podem lançar `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` e `ProviderRejected`. Só o `download()` lança `ArtifactNotAvailable`. Veja [Status e download](./status-and-download). `InvalidWebhook` é dos webhooks, que o driver da Autentique ainda não tem.
+`find()`, `download()` e `resume()` podem lançar `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` e `ProviderRejected`. Só o `download()` lança `ArtifactNotAvailable`. Veja [Status e download](./status-and-download). O `InvalidWebhook` vem do `handleWebhook()`. A rota do pacote o transforma em 401 e não o registra em log, então um segredo errado aparece como entregas recusadas no provedor. Veja [Webhooks](./webhooks).
 
 Que o limite de requisições recusa antes de fazer qualquer coisa é a nossa leitura do HTTP 429. Não foi possível verificar com uma criação.
 

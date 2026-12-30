@@ -7,7 +7,7 @@ description: "O driver Autentique do Laravel eSignature: token, sandbox, regras 
 O driver da [Autentique](https://www.autentique.com.br), que cria e envia o documento numa única chamada à API GraphQL dela.
 
 ::: warning Em desenvolvimento
-Nada foi publicado ainda. O driver valida, envia, retoma, consulta e baixa. Ainda não há webhooks.
+Nada foi publicado ainda. O driver valida, envia, retoma, consulta, baixa e recebe webhooks.
 :::
 
 ## Opções
@@ -21,6 +21,7 @@ Nada foi publicado ainda. O driver valida, envia, retoma, consulta e baixa. Aind
 | `timeout`, `connect_timeout` | Segundos. 60 e 10 |
 | `reconcile_skew` | Segundos de diferença de relógio que o `resume()` tolera. 300 |
 | `max_file_bytes` | O maior arquivo aceito. 5 MB, o limite visto no plano gratuito; aumente se o seu plano aceitar mais |
+| `webhook.secrets` | Os segredos dos seus endpoints de webhook, um de cada. Veja [Webhooks](./webhooks) |
 
 O `validate()` não precisa de token, então [o fake](./testing) aplica essas regras nos seus testes.
 
@@ -92,6 +93,10 @@ O `cpf` vai junto do signatário, só os dígitos. **Não há garantia de que el
 ## Leitura
 
 [Status e download](./status-and-download) explica o status derivado e os arquivos, e [Envio](./submitting#retomar) a retomada. O dono da conta fica fora dos signatários em toda leitura.
+
+## Webhooks
+
+Dois endpoints, de documento e de assinatura, ambos em JSON, cada um com o seu segredo. [Webhooks](./webhooks) traz os eventos, as respostas e o que os seus listeners precisam fazer. O corpo que o provedor envia tem mais dado pessoal do que você enviou, como data de nascimento, endereço IP e localização dos signatários.
 
 ## O que o provedor recebe
 

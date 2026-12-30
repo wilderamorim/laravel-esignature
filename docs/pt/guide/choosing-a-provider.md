@@ -6,13 +6,8 @@ description: Quais provedores de assinatura o Laravel eSignature atende hoje, o 
 
 Hoje há um provedor para escolher: a [Autentique](./autentique).
 
-| Operação | Autentique hoje |
-|---|---|
-| Validar um pedido | Sim |
-| Enviar um PDF para assinatura | Sim |
-| Retomar um envio sem resposta | Sim, você confirma o candidato |
-| Consultar o estado de um pedido | Sim |
-| Baixar os arquivos | Sim |
-| Webhooks | Ainda não, previsto para a 0.1 |
+<!--@include: ../../parts/pt/capabilities.md-->
+
+A retomada nunca adota um documento: você confirma o candidato. Veja em [Capacidades](./capabilities) como perguntar a um driver o que ele faz.
 
 A D4Sign está planejada para a versão 0.2 e não está implementada. Nenhum outro provedor está implementado. Para um que não está aqui, você pode [escrever o seu driver](./custom-driver).

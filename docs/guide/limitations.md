@@ -7,7 +7,7 @@ description: What Laravel eSignature does not do and what has not been verified 
 This page lists what the package does not do and what has not been verified.
 
 ::: warning In development
-Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, reads and downloads. It has no webhooks yet.
+Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, reads, downloads and receives webhooks.
 :::
 
 ## Not in version 0.1
@@ -17,6 +17,10 @@ Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, r
 - Signature position, templates, embedded signing, biometrics, SMS verification and ICP-Brasil certificates.
 - Blank and black endorsement, reminders and organization management.
 - A database, a queued job or automatic retries. Your application stores what it needs and decides when to try again.
+
+## Webhooks
+
+The package does not reorder or deduplicate events: your application does, as [Webhooks](./webhooks#write-the-listener) explains. A webhook has no signed timestamp, so a captured one stays valid. Member webhooks and the form format of the endpoint are not read.
 
 ## Resume
 
@@ -29,6 +33,10 @@ Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, r
 - In a sortable document, only the invitation of the first signer was observed, not the next one after it signs.
 - `Completed` is derived from the counters. In the sandbox it was seen with one signer and with two signing in parallel, one sample each. Three or more signers and signing in order were not seen.
 - That a rate limit refuses a creation before doing anything.
+- `signature.delivery_failed`, `document.deleted` and `signature.deleted` were not observed. They are read as the provider documents them.
+- `document.finished` was seen once, with one signer, and `signature.rejected` once.
+- How many times and at which intervals Autentique repeats a webhook. One retry, about two minutes later, was observed for two events.
+- A webhook for a signer by link without a user was seen only for the creation of the signature.
 
 ## File integrity
 
@@ -40,7 +48,7 @@ The package does not classify signatures by legal level and makes no statement a
 
 ## Personal data in dumps and logs
 
-`var_dump()`, `print_r()`, `dump()` and `dd()` mask the personal data and signing links of signers and signer states, the raw answer of the provider in a remote request and the contents of a document made with `fromContents()`. For `dump()` and `dd()`, this is done by the service provider of the package, which Laravel registers by itself.
+`var_dump()`, `print_r()`, `dump()` and `dd()` mask the personal data and signing links of signers and signer states, the raw answer of the provider in a remote request, the raw body of a webhook event and the contents of a document made with `fromContents()`. For `dump()` and `dd()`, this is done by the service provider of the package, which Laravel registers by itself.
 
 The public properties still hold the real values, so other ways of reading an object show them:
 
@@ -74,6 +82,6 @@ echo json_encode([
 `serialize()` leaves out the raw answer and, in a submission, everything read from the provider. Other objects keep what they hold:
 
 - a serialized `Signer` or `SignatureRequest` carries the personal data of the signers, and the request carries the contents of a document made with `fromContents()`;
-- a serialized `SignerState` carries the personal data and the signing link of that signer, and a `RemoteRequest` carries all of its signer states.
+- a serialized `SignerState` carries the personal data and the signing link of that signer, and a `RemoteRequest` carries all of its signer states. So does a [webhook event](./webhooks) that has one of them.
 
 Treat queue payloads as sensitive.

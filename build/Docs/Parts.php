@@ -18,7 +18,13 @@ final readonly class Parts
      */
     public function files(): array
     {
-        return ['site.json' => (new Site($this->root))->json()];
+        $capabilities = new Capabilities;
+
+        return [
+            'site.json' => (new Site($this->root))->json(),
+            'en/capabilities.md' => $capabilities->markdown('en'),
+            'pt/capabilities.md' => $capabilities->markdown('pt'),
+        ];
     }
 
     /**
