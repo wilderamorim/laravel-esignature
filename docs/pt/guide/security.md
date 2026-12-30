@@ -6,10 +6,6 @@ description: "Segredos, links de assinatura, endereços de arquivo, webhooks, da
 
 Esta página diz o que o pacote protege e o que fica com a sua aplicação. O pacote não passou por auditoria de segurança independente. Para relatar uma falha, siga a [política de segurança](https://github.com/wilderamorim/laravel-esignature/blob/main/SECURITY.md) (em inglês) e não abra uma issue pública.
 
-::: warning Em desenvolvimento
-Nada foi publicado ainda.
-:::
-
 ## Segredos
 
 O token da API lê e cria documentos da sua conta. Cada segredo de webhook permite a quem o tem assinar um webhook que a sua aplicação aceita. Guarde no `.env` ou em um cofre de segredos, nunca no repositório:

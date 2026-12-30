@@ -6,10 +6,6 @@ description: Receba os webhooks da Autentique com o Laravel eSignature, verifica
 
 O pacote verifica cada webhook do provedor e despacha eventos do Laravel. Ele não tem banco de dados: os seus listeners decidem o que guardar.
 
-::: warning Em desenvolvimento
-Nada foi publicado ainda.
-:::
-
 ## Ligar a rota
 
 A rota vem desligada. Em `config/esignature.php`:

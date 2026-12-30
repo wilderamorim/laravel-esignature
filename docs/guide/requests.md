@@ -6,10 +6,6 @@ description: Build a signature request in Laravel with documents, signers, roles
 
 A `SignatureRequest` says what has to be signed and by whom. It holds a title, documents, signers and, if you want, a message, a deadline and options of the driver.
 
-::: warning In development
-Nothing is released yet. The [Autentique](./autentique) driver can send a request.
-:::
-
 ## Build a request
 
 <!-- php

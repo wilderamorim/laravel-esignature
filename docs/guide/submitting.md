@@ -6,10 +6,6 @@ description: Send a PDF for signature with Laravel eSignature, store the submiss
 
 `submit()` sends the request to the provider. The driver can confirm creation, classify the response as a refusal or report an unknown outcome.
 
-::: warning In development
-Nothing is released yet. Autentique sends and resumes. What happens after the submission arrives by [webhook](./webhooks).
-:::
-
 ## The submission
 
 <!-- php

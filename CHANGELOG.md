@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-30)
 
 - Submit a PDF through Autentique and invite signers by email, link, WhatsApp or SMS.
 - Track signatures, refusals and deadlines. Check uncertain submissions with `resume()` before sending again.

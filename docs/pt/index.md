@@ -1,11 +1,11 @@
 ---
 layout: home
 title: Laravel eSignature
-description: Uma API única de assinatura eletrônica para Laravel. Em desenvolvimento, sem nada publicado ainda.
+description: Uma API única de assinatura eletrônica para Laravel.
 hero:
   name: Laravel eSignature
   text: Uma só API de assinatura eletrônica para Laravel
-  tagline: Envie um PDF para assinatura, acompanhe quem assinou e receba webhooks. Ainda não publicado.
+  tagline: Envie um PDF para assinatura, acompanhe quem assinou e receba webhooks.
   actions:
     - theme: brand
       text: Primeiros passos
@@ -56,7 +56,7 @@ pending: 0 of 1 signed
 
 | Provedor | País | Versão | Situação |
 |---|---|---|---|
-| [Autentique](https://www.autentique.com.br) | Brasil | 0.1 | Implementado, não publicado |
+| [Autentique](https://www.autentique.com.br) | Brasil | 0.1 | Implementado |
 | [D4Sign](https://d4sign.com.br) | Brasil | 0.2 | Ainda não implementado (pesquisado e testado no sandbox dele em dezembro de 2026) |
 | [Clicksign](https://www.clicksign.com) | Brasil | A definir | Não implementado |
 | [ZapSign](https://zapsign.com.br) | Brasil | A definir | Não implementado |

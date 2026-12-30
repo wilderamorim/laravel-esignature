@@ -6,10 +6,6 @@ description: What Laravel eSignature does not do and what has not been verified 
 
 This page lists what the package does not do and what has not been verified.
 
-::: warning In development
-Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, reads, downloads and receives webhooks.
-:::
-
 ## Not in version 0.1
 
 - Providers other than Autentique. D4Sign is planned for 0.2.

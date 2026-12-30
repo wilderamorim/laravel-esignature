@@ -11,15 +11,12 @@
 Send a PDF for electronic signature through Autentique from Laravel. Track who signed, download the files
 and receive webhooks. Autentique is the only built-in driver in version 0.1.
 
-> **Nothing is released yet.** Version 0.1 is implemented in this repository, but there is no tag and no package
-> on Packagist.
-
-**Documentation:** [English](docs/guide/what-is-it.md) · [Português](docs/pt/guide/what-is-it.md). The site,
-`https://wilderamorim.github.io/laravel-esignature/`, is not published yet and goes up with the first release.
+**Documentation:** [English](docs/guide/what-is-it.md) · [Português](docs/pt/guide/what-is-it.md). Site:
+<https://wilderamorim.github.io/laravel-esignature/>.
 
 ## Install
 
-It needs PHP 8.3 or newer and Laravel 12 or 13. After the first release:
+It needs PHP 8.3 or newer and Laravel 12 or 13.
 
 ```sh
 composer require elephpant/laravel-esignature
@@ -111,7 +108,7 @@ One driver exists. The others are listed to show where the package may go.
 
 | Provider | Country | Version | State |
 |---|---|---|---|
-| [Autentique](https://www.autentique.com.br) | Brazil | 0.1 | Implemented, not released |
+| [Autentique](https://www.autentique.com.br) | Brazil | 0.1 | Implemented |
 | [D4Sign](https://d4sign.com.br) | Brazil | 0.2 | Not implemented yet (researched and tried in its sandbox in December 2026) |
 | [Clicksign](https://www.clicksign.com) | Brazil | To be decided | Not implemented |
 | [ZapSign](https://zapsign.com.br) | Brazil | To be decided | Not implemented |

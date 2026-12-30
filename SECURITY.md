@@ -19,8 +19,7 @@ made-up values.
 
 ## Supported versions
 
-No version has been released yet. Fixes go to the `main` branch. This section will list the supported versions after
-the first release.
+Security fixes go to the latest 0.1.x release.
 
 ## Scope
 

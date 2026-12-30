@@ -6,10 +6,6 @@ description: Receive the webhooks of Autentique with Laravel eSignature, verifie
 
 The package verifies each webhook of the provider and dispatches Laravel events. It keeps no database: your listeners decide what to store.
 
-::: warning In development
-Nothing is released yet.
-:::
-
 ## Turn the route on
 
 The route is off by default. In `config/esignature.php`:

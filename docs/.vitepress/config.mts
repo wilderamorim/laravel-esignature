@@ -109,9 +109,9 @@ function edition(language: 'en' | 'pt'): Edition {
         sections,
         title: 'Laravel eSignature',
         summary:
-          'Laravel package (elephpant/laravel-esignature) that sends a PDF for electronic signature, follows who signed, downloads the files and receives webhooks. Version 0.1 has a driver for Autentique and is not released yet.',
+          'Laravel package (elephpant/laravel-esignature) that sends a PDF for electronic signature, follows who signed, downloads the files and receives webhooks. Version 0.1 has a driver for Autentique.',
         notes: [
-          'Requires PHP 8.3 or newer and Laravel 12 or 13. It is not on Packagist yet. Autentique is the only provider implemented.',
+          'Requires PHP 8.3 or newer and Laravel 12 or 13. Autentique is the only provider implemented.',
           'Never call `submit()` again after `UnknownOutcome`: the document may already exist. Test with `ESignature::fake()`, since `Http::fake()` does not reach the package. The `sandbox` setting is required and the sandbox sends real messages.',
         ],
         other: { heading: 'Optional', text: 'This documentation in Portuguese', path: 'pt/llms.txt' },
@@ -121,9 +121,9 @@ function edition(language: 'en' | 'pt'): Edition {
         sections,
         title: 'Laravel eSignature',
         summary:
-          'Pacote Laravel (elephpant/laravel-esignature) que envia um PDF para assinatura eletrônica, acompanha quem assinou, baixa os arquivos e recebe webhooks. A versão 0.1 tem driver para a Autentique e ainda não foi publicada.',
+          'Pacote Laravel (elephpant/laravel-esignature) que envia um PDF para assinatura eletrônica, acompanha quem assinou, baixa os arquivos e recebe webhooks. A versão 0.1 tem driver para a Autentique.',
         notes: [
-          'Precisa do PHP 8.3 ou mais novo e do Laravel 12 ou 13. Ainda não está no Packagist. A Autentique é o único provedor implementado.',
+          'Precisa do PHP 8.3 ou mais novo e do Laravel 12 ou 13. A Autentique é o único provedor implementado.',
           'Nunca chame `submit()` de novo depois de um `UnknownOutcome`: o documento pode já existir. Teste com `ESignature::fake()`, porque o `Http::fake()` não alcança o pacote. A configuração `sandbox` é obrigatória e o sandbox envia mensagens de verdade.',
         ],
         other: { heading: 'Optional', text: 'Esta documentação em inglês', path: 'llms.txt' },
@@ -206,7 +206,7 @@ export default defineConfig({
       lang: 'en-US',
       description: 'A unified electronic signature API for Laravel.',
       themeConfig: {
-        nav: [{ text: 'Guide', link: '/guide/getting-started' }],
+        nav: [{ text: 'Guide', link: '/guide/getting-started' }, { text: 'Changelog', link: `${repository}/blob/main/CHANGELOG.md` }],
         sidebar: menu.en,
         socialLinks: [{ icon: 'github', link: repository, ariaLabel: 'GitHub repository' }],
         editLink: { pattern: `${repository}/edit/main/docs/:path`, text: 'Edit this page' },
@@ -225,7 +225,7 @@ export default defineConfig({
       link: '/pt/',
       description: 'Uma API única de assinatura eletrônica para Laravel.',
       themeConfig: {
-        nav: [{ text: 'Guia', link: '/pt/guide/getting-started' }],
+        nav: [{ text: 'Guia', link: '/pt/guide/getting-started' }, { text: 'Changelog', link: `${repository}/blob/main/CHANGELOG.md` }],
         sidebar: menu.pt,
         socialLinks: [{ icon: 'github', link: repository, ariaLabel: 'Repositório no GitHub' }],
         editLink: { pattern: `${repository}/edit/main/docs/:path`, text: 'Editar esta página' },

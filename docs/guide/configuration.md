@@ -6,8 +6,8 @@ description: Configure Laravel eSignature connections, build one at run time for
 
 A connection is a name, a driver and the settings of that driver, such as a token. Your application can use the connections of its configuration file or build one while it runs.
 
-::: warning In development
-Nothing is released yet. The outputs on this page come from a stand-in driver registered under the name `autentique`, so that no provider is needed to run them.
+::: info
+The outputs on this page come from a stand-in driver registered under the name `autentique`, so that no provider is needed to run them.
 :::
 
 ## Publish the file

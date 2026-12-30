@@ -6,13 +6,9 @@ description: Install Laravel eSignature, configure the Autentique sandbox, send 
 
 Send a first PDF through the Autentique sandbox, then test the same code without calling anyone.
 
-::: warning In development
-Nothing is released yet, so the package is not on Packagist. Version 0.1 sends, reads and downloads documents and receives [webhooks](./webhooks).
-:::
-
 ## Install
 
-It needs PHP 8.3 or newer and Laravel 12 or 13. After the first release:
+It needs PHP 8.3 or newer and Laravel 12 or 13.
 
 ```sh
 composer require elephpant/laravel-esignature

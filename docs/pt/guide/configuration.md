@@ -6,8 +6,8 @@ description: Configure as conexões do Laravel eSignature, monte uma em tempo de
 
 Uma conexão é um nome, um driver e as opções desse driver, como o token. A sua aplicação pode usar as conexões do arquivo de configuração ou montar uma enquanto roda.
 
-::: warning Em desenvolvimento
-Nada foi publicado ainda. As saídas desta página vêm de um driver substituto registrado com o nome `autentique`, para rodarem sem provedor.
+::: info
+As saídas desta página vêm de um driver substituto registrado com o nome `autentique`, para rodarem sem provedor.
 :::
 
 ## Publicar o arquivo
