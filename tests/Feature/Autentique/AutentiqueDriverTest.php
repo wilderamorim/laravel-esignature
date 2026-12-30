@@ -921,3 +921,9 @@ test('resume finds the document of a request by phone', function (): void {
 
     expect(array_column($exception->candidates, 'id'))->toBe(['document-1']);
 });
+
+test('an empty download limit, as in an empty .env line, means the default', function (): void {
+    fileAnswer('%PDF-123', 200, []);
+
+    expect(autentique(['max_download_bytes' => ''])->download(documentOne(), Artifact::Original))->toBe('%PDF-123');
+});

@@ -8,7 +8,7 @@ declare(strict_types=1);
  * provider and the package. Arguments are passed on to Infection.
  */
 
-const TARGETS = ['ResponseMapper', 'ErrorMapper', 'PayloadBuilder', 'Reconciler', 'WebhookHandler'];
+const TARGETS = ['ResponseMapper', 'ErrorMapper', 'PayloadBuilder', 'Reconciler', 'WebhookHandler', 'DownloadBuffer'];
 
 $root = dirname(__DIR__);
 $targets = [];

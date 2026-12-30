@@ -89,8 +89,6 @@ O `AutentiqueOptions` tem `refusable`, `stopOnRejected` e `folderId`. Um `null` 
 
 Use `new AutentiqueOptions(refusable: true)` para permitir a recusa. No sandbox em 30/12/2026, a página de assinatura só mostrou o botão **Rejeitar** com essa opção.
 
-No sandbox da Autentique em 30/12/2026, quem recebeu um link sem contato precisou se identificar antes de ver o documento. Já o convite por WhatsApp abriu sem login e mostrou o nome do signatário, com CPF e data de nascimento mascarados. Mantenha o link do convite em segredo.
-
 O `order` torna o documento sequencial. No sandbox, em 29/12/2026, só o primeiro signatário de um documento sequencial recebeu o convite.
 
 O `expiresAt()` vai como prazo, em UTC. No sandbox, depois do prazo a página de assinatura disse que o documento não existia, então o signatário não conseguiu assinar. O `find()` continuou a devolver o documento, como `Expired`.
