@@ -260,7 +260,7 @@ final class ESignatureFake extends ESignatureManager
     public function signsByLink(Signer $signer): bool
     {
         return $signer->channel === DeliveryChannel::Link
-            || ($signer->channel === null && $signer->email === null && $signer->phone === null);
+            || ($signer->channel === null && trim((string) $signer->email) === '' && trim((string) $signer->phone) === '');
     }
 
     /**

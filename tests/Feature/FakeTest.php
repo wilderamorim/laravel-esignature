@@ -599,3 +599,20 @@ test('an email given with a phone channel is not kept or compared, on a connecti
     expect($candidates)->toHaveCount(1)
         ->and($fake->find($candidates[0])->signers[2]->email)->toBeNull();
 });
+
+test('a blank email or phone does not stop a signer from being one by link, as in the driver', function (?string $email, ?string $phone): void {
+    $fake = ESignature::fake();
+    $sent = SignatureRequest::make('Contract')->signer(new Signer(name: 'Ann', email: $email, phone: $phone));
+    $fake->unknownOutcomeOnNextSubmit();
+    $outcome = unknownOutcome(fn () => $fake->submit($sent));
+
+    $candidates = unknownOutcome(fn () => $fake->resume($outcome->submission, $sent))->candidates;
+    $another = SignatureRequest::make('Contract')->signer(new Signer(name: 'Bob', email: $email, phone: $phone));
+
+    expect($candidates)->toHaveCount(1)
+        ->and($fake->find($candidates[0])->signers[0]->signingUrl)->not->toBeNull()
+        ->and(unknownOutcome(fn () => $fake->resume($outcome->submission, $another))->candidates)->toBe([]);
+})->with([
+    'empty email' => ['', null],
+    'blank phone' => [null, '  '],
+]);
