@@ -26,9 +26,7 @@ They are still plain values in the configuration of your application: `config('e
 
 ## Signing links
 
-Give `SignerState::$signingUrl` only to the intended signer. Keep signing links out of logs, analytics and support tickets.
-
-In the Autentique sandbox on 2026-12-30, a signer invited by link had to sign in before viewing the document. A WhatsApp invitation opened without a login and showed the signer’s name, with the CPF and date of birth masked. Keep the invitation link private.
+`SignerState::$signingUrl` opens the signing page of that signer, where the document can be read, and the provider may not ask for a login. Treat it as a password: give it only to that signer, and do not put it in logs, analytics or support tickets.
 
 A dump of a signer state masks it, and a serialized `Submission` does not carry it. A serialized `SignerState` or `RemoteRequest` does, and `json_encode()` shows it.
 

@@ -70,7 +70,7 @@ A `Submission` is what your application stores. `id` is made by the package befo
 |---|---|---|
 | `SubmissionStarted` | Before anything is sent | Store the submission. If the listener fails, nothing is sent |
 | `SubmissionStepCompleted` | The provider created the document | Store the remote id |
-| `SubmissionRejected` | The driver classified the response as a refusal, including HTTP 429 | Keep the submission for reconciliation |
+| `SubmissionRejected` | The provider refused the request | Nothing was created, except that an HTTP 429 is uncertain: reconcile it before sending again |
 
 If a listener of `SubmissionStepCompleted` fails, `submit()` throws the exception of that listener, but the document has already been created and sent. **Do not send again without checking**: look for it as described [below](#when-the-outcome-is-unknown). Keeping what `SubmissionStarted` gave you, and not letting a job retry by itself, protects you from a second, billed document.
 
@@ -86,6 +86,9 @@ MockClient::global([MockResponse::make('', 500)]);
 -->
 
 ```php
+use ElePHPant\ESignature\Exceptions\InvalidRequest;
+use ElePHPant\ESignature\Exceptions\PlanOrPermission;
+use ElePHPant\ESignature\Exceptions\ProviderRejected;
 use ElePHPant\ESignature\Exceptions\UnknownOutcome;
 
 try {
@@ -184,7 +187,8 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
 
 // Register once in a service provider. Here each contract has a unique, application-generated title.
-Event::listen(SubmissionStarted::class, function (SubmissionStarted $event) {
+// The second event adds the remote id, so the job knows the document exists.
+Event::listen([SubmissionStarted::class, SubmissionStepCompleted::class], function (SubmissionStarted|SubmissionStepCompleted $event) {
     $submission = $event->submission;
     if (preg_match('/^Service agreement 2030-([0-9]+)$/D', $submission->title, $matches)) {
         if (! Cache::forever("contract:{$matches[1]}:submission", $submission->toArray())) {
@@ -219,6 +223,13 @@ final class SendContract implements ShouldQueue
 
             try {
                 $submission = ESignature::submit($request);
+            } catch (InvalidRequest|PlanOrPermission|ProviderRejected $exception) {
+                // Refused and nothing created: the job may send again. A listener of yours can throw these too.
+                if (! isset(Cache::get($key)['remote_id'])) {
+                    Cache::forget($key);
+                }
+
+                throw $exception;
             } catch (UnknownOutcome $exception) {
                 return; // the synchronous listener already stored the submission
             }

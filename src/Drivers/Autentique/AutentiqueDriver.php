@@ -172,7 +172,11 @@ final class AutentiqueDriver implements Driver, ReceivesWebhooks
 
     public function download(RequestReference $reference, Artifact $artifact): string
     {
-        $limit = $this->setting('max_download_bytes') ?? 20 * 1024 * 1024;
+        $limit = $this->setting('max_download_bytes');
+
+        if ($limit === null || $limit === '') {
+            $limit = 20 * 1024 * 1024;
+        }
 
         if ((! is_int($limit) && ! is_string($limit))
             || filter_var($limit, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {

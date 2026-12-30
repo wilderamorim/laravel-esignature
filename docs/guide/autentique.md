@@ -89,8 +89,6 @@ partial_signing_order
 
 Use `new AutentiqueOptions(refusable: true)` to let signers decline. In the sandbox on 2026-12-30, the signing page showed the decline button only with this setting.
 
-In the Autentique sandbox on 2026-12-30, a signer invited by link had to sign in before viewing the document. A WhatsApp invitation opened without a login and showed the signer’s name, with the CPF and date of birth masked. Keep the invitation link private.
-
 `order` makes the document sortable. In the sandbox, on 2026-12-29, only the first signer of a sortable document received the invitation.
 
 `expiresAt()` is sent as the deadline, in UTC. In the sandbox, after the deadline the signing page said that the document did not exist, so the signer could not sign. `find()` still returned the document, as `Expired`.
