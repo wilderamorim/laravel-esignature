@@ -161,7 +161,7 @@ Conheça os limites:
 
 - **Uma lista vazia não prova que nada foi criado.** Só a primeira página, de 60 documentos, é lida.
 - A busca olha a pasta do `AutentiqueOptions::$folderId`. Sem ela, não enxerga documentos dentro de pastas.
-- O `resume()` valida o pedido antes, então um pedido com prazo que já passou lança `InvalidRequest`. Nesse caso, procure o documento no painel.
+- O `resume()` valida o pedido antes, então um pedido com prazo que já passou lança `InvalidRequest`. Nesse caso, monte o pedido de novo sem o `expiresAt()`, com o mesmo título e os mesmos documentos, e chame o `resume()`. Ele nunca envia o prazo.
 - Você também pode procurá-lo no painel da Autentique pelo título. No sandbox, habilite antes a exibição de documentos de teste na página de chaves de API, que sem isso os esconde.
 
 Um título com um identificador seu, como o número do contrato, facilita essa conferência. Chamar o `submit()` de novo é decisão sua, depois de olhar.

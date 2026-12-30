@@ -640,6 +640,19 @@ test('resume validates the request first', function (): void {
     $sent->assertNothingSent();
 });
 
+test('a submission whose deadline passed is resumed with the request built without it', function (): void {
+    $mock = MockClient::global([GetDocument::class => found()]);
+    $expired = agreement()->expiresAt(new DateTimeImmutable('2000-01-01T00:00:00Z'));
+
+    $exception = failure(fn () => autentique()->resume(unanswered('document-1'), $expired), InvalidRequest::class);
+
+    expect($exception->errors)->toHaveKey('expires_at');
+    $mock->assertNothingSent();
+
+    expect(autentique()->resume(unanswered('document-1'), agreement())->completed)->toBeTrue();
+    $mock->assertSentCount(1);
+});
+
 test('resume with a remote id checks it and completes the submission', function (): void {
     $mock = MockClient::global([GetDocument::class => found()]);
     $events = dispatched();

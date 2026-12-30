@@ -161,7 +161,7 @@ Know the limits:
 
 - **An empty list does not prove that nothing was created.** Only the first page of 60 documents is read.
 - The search looks in the folder of `AutentiqueOptions::$folderId`. Without one, it does not see documents inside folders.
-- `resume()` validates the request first, so one with a deadline that has already passed raises `InvalidRequest`. In that case, look for the document in the panel.
+- `resume()` validates the request first, so one with a deadline that has already passed raises `InvalidRequest`. In that case, build the request again without `expiresAt()`, with the same title and documents, and call `resume()`. It never sends the deadline.
 - You can also look for it in the Autentique panel by its title. In the sandbox, first enable the display of test documents on the API keys page, which hides them otherwise.
 
 A title with an identifier of yours, such as a contract number, makes this check easy. Calling `submit()` again is your decision, after you looked.
