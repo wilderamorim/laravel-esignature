@@ -12,6 +12,7 @@ use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Submission;
 use ElePHPant\ESignature\Enums\Artifact;
 use ElePHPant\ESignature\Enums\Status;
+use ElePHPant\ESignature\Exceptions\InvalidRequest;
 use SensitiveParameter;
 
 /**
@@ -39,6 +40,11 @@ final class FixtureDriver implements Driver
     public function validate(SignatureRequest $request): void
     {
         $this->calls[] = ['validate', [$request]];
+
+        // Off by default: a test that wants a driver that refuses something turns it on.
+        if (($this->config['strict'] ?? false) === true && $request->documents === []) {
+            throw new InvalidRequest('A request needs a document.', ['documents' => ['Add a document.']], $this->connection);
+        }
     }
 
     public function submit(SignatureRequest $request): Submission

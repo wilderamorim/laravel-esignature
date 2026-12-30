@@ -18,12 +18,21 @@ function sidebar(
   requests: string,
   project: string,
   configuration: string,
+  testing: string,
+  customDriver: string,
   about: string,
   limitations: string,
 ): DefaultTheme.SidebarItem[] {
   return [
     { text: using, items: [{ text: requests, link: `${prefix}/guide/requests` }] },
-    { text: project, items: [{ text: configuration, link: `${prefix}/guide/configuration` }] },
+    {
+      text: project,
+      items: [
+        { text: configuration, link: `${prefix}/guide/configuration` },
+        { text: testing, link: `${prefix}/guide/testing` },
+        { text: customDriver, link: `${prefix}/guide/custom-driver` },
+      ],
+    },
     { text: about, items: [{ text: limitations, link: `${prefix}/guide/limitations` }] },
   ]
 }
@@ -111,7 +120,7 @@ export default defineConfig({
       description: 'A unified electronic signature API for Laravel.',
       themeConfig: {
         nav: [{ text: 'Guide', link: '/guide/requests' }],
-        sidebar: sidebar('', 'Using the package', 'Requests', 'In your project', 'Configuration', 'Good to know', 'Limitations'),
+        sidebar: sidebar('', 'Using the package', 'Requests', 'In your project', 'Configuration', 'Testing', 'Custom drivers', 'Good to know', 'Limitations'),
         socialLinks: [{ icon: 'github', link: repository, ariaLabel: 'GitHub repository' }],
         editLink: { pattern: `${repository}/edit/main/docs/:path`, text: 'Edit this page' },
         footer: { message: 'MIT License.', copyright: 'Wilder Amorim' },
@@ -130,7 +139,7 @@ export default defineConfig({
       description: 'Uma API única de assinatura eletrônica para Laravel.',
       themeConfig: {
         nav: [{ text: 'Guia', link: '/pt/guide/requests' }],
-        sidebar: sidebar('/pt', 'Usando o pacote', 'Pedidos', 'No seu projeto', 'Configuração', 'Vale saber', 'Limitações'),
+        sidebar: sidebar('/pt', 'Usando o pacote', 'Pedidos', 'No seu projeto', 'Configuração', 'Testes', 'Drivers próprios', 'Vale saber', 'Limitações'),
         socialLinks: [{ icon: 'github', link: repository, ariaLabel: 'Repositório no GitHub' }],
         editLink: { pattern: `${repository}/edit/main/docs/:path`, text: 'Editar esta página' },
         footer: { message: 'Licença MIT.', copyright: 'Wilder Amorim' },
