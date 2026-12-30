@@ -32,9 +32,10 @@ Nothing is released yet. The driver validates, sends, resumes, reads, downloads 
 - exactly one document, a PDF, within `max_file_bytes`, with a file name;
 - a title and at least one signer;
 - no `+` in the mailbox of an email, which Autentique refuses;
-- without a channel, a signer with an email is invited by email, and a signer with a name only gets a link. A phone without an email is refused;
+- without a channel, a signer with an email is invited by email, and a signer with a name only gets a link. A phone without an email is refused: ask for WhatsApp or SMS;
 - `DeliveryChannel::Email` needs an email. `DeliveryChannel::Link` needs a name and takes no email or phone;
-- WhatsApp and SMS are refused, because they have not been tested;
+- `DeliveryChannel::WhatsApp` and `DeliveryChannel::Sms` need a `phone` and take no `email`; `name` is optional;
+- for those two, the `phone`, without the spaces around it, is a `+`, the country code and the number, digits only, 8 to 15 in all (E.164), such as `+5511900000000`;
 - `order` on every signer, each different, or on none. A repeated or partial order raises `UnsupportedFeature`;
 - `order` starts at 1;
 - a file name without control characters, such as a line break;
@@ -49,6 +50,7 @@ A text that is not valid UTF-8 raises `InvalidRequest` in `submit()` only, befor
 
 <!-- php
 config()->set('esignature.connections.autentique.sandbox', true);
+config()->set('esignature.connections.autentique.token', 'test-token');
 -->
 
 ```php
@@ -71,7 +73,7 @@ ESignature::validate($sequential);
 echo 'valid', PHP_EOL;
 
 try {
-    ESignature::validate($sequential->signer(new Signer(phone: '+5511900000000', channel: DeliveryChannel::WhatsApp, order: 3)));
+    ESignature::validate($sequential->signer(new Signer(email: 'carol@example.com')));
 } catch (UnsupportedFeature $exception) {
     echo $exception->feature;
 }
@@ -79,7 +81,7 @@ try {
 
 ```text
 valid
-channel:whatsapp
+partial_signing_order
 ```
 
 `AutentiqueOptions` has `refusable`, `stopOnRejected` and `folderId`. A `null` keeps the default of Autentique, and its default is to stop the document on a refusal.
@@ -89,6 +91,54 @@ channel:whatsapp
 `expiresAt()` is sent as the deadline, in UTC. In the sandbox, after the deadline the signing page said that the document did not exist, so the signer could not sign. `find()` still returned the document, as `Expired`.
 
 A `cpf` is sent with the signer, digits only. **There is no guarantee that it restricts who can sign.** In a sandbox test on 2026-12-30, a person logged in to an Autentique account with another CPF saved signed a document created with it. A signer without an account was not tested. Do not use it to check identity.
+
+## WhatsApp and SMS
+
+To have Autentique invite a signer by phone, give the `phone` and say the channel. The package never picks one of these two by itself.
+
+::: danger The sandbox sends real messages
+A test document with `DeliveryChannel::WhatsApp` or `DeliveryChannel::Sms` sends a message to that number. It may also use credit of your account: the balance did not change in the tests of 2026-12-30, which does not prove that it is free.
+:::
+
+<!-- php
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+
+MockClient::global([MockResponse::make(['data' => ['createDocument' => [
+    'id' => 'document-2', 'name' => 'Service agreement 2030-018',
+    'signatures_count' => 2, 'signed_count' => 0, 'rejected_count' => 0,
+    'signatures' => [
+        ['public_id' => 'signer-1', 'name' => 'Ann Doe', 'email' => null, 'delivery_method' => 'DELIVERY_METHOD_WHATSAPP', 'action' => ['name' => 'SIGN']],
+        ['public_id' => 'signer-2', 'name' => 'Bob Roe', 'email' => null, 'delivery_method' => 'DELIVERY_METHOD_SMS', 'action' => ['name' => 'SIGN']],
+    ],
+]]])]);
+-->
+
+```php
+$byPhone = SignatureRequest::make('Service agreement 2030-018')
+    ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
+    ->signer(new Signer(name: 'Ann Doe', phone: '+5511900000000', channel: DeliveryChannel::WhatsApp))
+    ->signer(new Signer(name: 'Bob Roe', phone: '+5511900000001', channel: DeliveryChannel::Sms));
+
+foreach (ESignature::submit($byPhone)->remote->signers as $signer) {
+    echo json_encode([$signer->id, $signer->email, $signer->signingUrl]), PHP_EOL;
+}
+```
+
+```text
+["signer-1",null,null]
+["signer-2",null,null]
+```
+
+**Give a `name` and store `SignerState::$id`.** A signer by phone comes back without email, the provider returns no phone and there is no signing link: if the message does not arrive, you have no link to send instead. `resume()` compares the channel and the name. A request with a name and a phone together has not been sent to the sandbox yet, so whether Autentique accepts it and returns the name has not been observed. If `resume()` offers no candidate for such a request, check the panel before you submit again.
+
+In [webhooks](./webhooks), `signer->name` and `signer->email` come only from the user account of the signer. They may be missing or differ from what you sent, so match by `signer->id`.
+
+What was observed in the sandbox on 2026-12-30, with one phone number:
+
+- both channels arrived on the phone;
+- the WhatsApp message was reported as delivered, and the document was signed from it;
+- for SMS, Autentique does not confirm delivery: `delivered` stayed empty even though the message arrived. Its absence does not mean a failure, and signing from the SMS was not observed.
 
 ## Reading
 
@@ -110,7 +160,7 @@ Checked on 2026-12-29 and 2026-12-30:
 - both file addresses downloaded without authentication;
 - an unknown id and a deleted document answer the same error;
 - a document inside a folder is not listed without that folder;
-- the sandbox sends real email;
+- the sandbox sends real email, WhatsApp and SMS;
 - Autentique rewrites the PDF, so the stored file differs from yours;
 - the owner of the account appears as one more signature, without a role. The driver leaves it out;
 - if the owner is also a signer, there is a single signature and no invitation email is sent to them;

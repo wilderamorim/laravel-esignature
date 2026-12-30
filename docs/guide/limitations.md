@@ -28,7 +28,9 @@ The package does not reorder or deduplicate events: your application does, as [W
 
 ## Not verified
 
-- Delivery by WhatsApp and by SMS has not been tested.
+- Autentique does not confirm the delivery of an SMS: `delivered` stays empty even when the message arrives. Signing from an SMS was not observed, and signing from WhatsApp was seen once.
+- A signer by [WhatsApp or SMS](./autentique#whatsapp-and-sms) with a name has not been sent to the sandbox yet, and no webhook of a signer by phone was observed.
+- Whether an invitation by WhatsApp or SMS uses credit: the balance did not change in the tests, which does not prove that it is free.
 - A CPF sent with a signer is not guaranteed to restrict who signs: in one sandbox test, an account with another CPF signed. A signer without an account was not tested.
 - In a sortable document, only the invitation of the first signer was observed, not the next one after it signs.
 - `Completed` is derived from the counters. In the sandbox it was seen with one signer and with two signing in parallel, one sample each. Three or more signers and signing in order were not seen.

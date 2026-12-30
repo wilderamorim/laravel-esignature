@@ -66,7 +66,7 @@ Todos têm `connection`, `dedupKey`, `providerType`, `reference`, `occurredAt`, 
 
 O `trust` diz até onde dá para acreditar no conteúdo. Todo webhook da Autentique é `Trust::Payload`: a assinatura cobre o corpo inteiro.
 
-A assinatura do dono da conta, que não tem papel, recebe 200 e não despacha nada. Um evento de signatário nunca traz `signingUrl`, e um signatário por link pode vir sem nome e sem e-mail: relacione pelo `signer->id`.
+A assinatura do dono da conta, que não tem papel, recebe 200 e não despacha nada. Um evento de signatário nunca traz `signingUrl`, e um signatário por link, WhatsApp ou SMS pode vir sem nome e sem e-mail: relacione pelo `signer->id`. Os dois vêm só da conta de usuário do signatário, então podem diferir do que você enviou. Nenhum webhook de signatário por telefone foi observado.
 
 ## Ler um webhook
 

@@ -78,7 +78,7 @@ Os mesmos métodos funcionam pela facade, como em `ESignature::assertNothingSubm
 
 ## Acompanhar um pedido
 
-O `find()` devolve o que foi enviado, como pendente, com um estado por signatário. Quem assina por link recebe um endereço inventado em `https://example.test/`. Use `markSigned()` e `markDeclined()` para o pedido andar. Sem o id do signatário, o `markSigned()` assina por todos que ainda não responderam.
+O `find()` devolve o que foi enviado, como pendente, com um estado por signatário. Quem assina por link recebe um endereço inventado em `https://example.test/`. Um signatário por WhatsApp ou SMS vem sem e-mail e sem link, e o fake não manda mensagem nem simula entrega. Use `markSigned()` e `markDeclined()` para o pedido andar. Sem o id do signatário, o `markSigned()` assina por todos que ainda não responderam.
 
 ```php
 use ElePHPant\ESignature\Enums\Artifact;

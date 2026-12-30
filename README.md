@@ -90,8 +90,8 @@ You can already register your own driver with `ESignature::extend()` and check i
 | Autentique: sending, reading, downloading, webhooks | Next |
 | Guides, security review and release | Planned |
 
-Out of 0.1 on purpose: cancelling, reminders, templates, field positioning, embedded signing, WhatsApp and SMS, and
-ICP-Brasil certificates.
+Out of 0.1 on purpose: cancelling, reminders, templates, field positioning, embedded signing and ICP-Brasil
+certificates.
 
 ## Requirements
 
