@@ -187,7 +187,8 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
 
 // Register once in a service provider. Here each contract has a unique, application-generated title.
-Event::listen(SubmissionStarted::class, function (SubmissionStarted $event) {
+// The second event adds the remote id, so the job knows the document exists.
+Event::listen([SubmissionStarted::class, SubmissionStepCompleted::class], function (SubmissionStarted|SubmissionStepCompleted $event) {
     $submission = $event->submission;
     if (preg_match('/^Service agreement 2030-([0-9]+)$/D', $submission->title, $matches)) {
         if (! Cache::forever("contract:{$matches[1]}:submission", $submission->toArray())) {
@@ -223,7 +224,10 @@ final class SendContract implements ShouldQueue
             try {
                 $submission = ESignature::submit($request);
             } catch (InvalidRequest|PlanOrPermission|ProviderRejected $exception) {
-                Cache::forget($key); // refused: nothing was created, the job may send again
+                // Refused and nothing created: the job may send again. A listener of yours can throw these too.
+                if (! isset(Cache::get($key)['remote_id'])) {
+                    Cache::forget($key);
+                }
 
                 throw $exception;
             } catch (UnknownOutcome $exception) {
