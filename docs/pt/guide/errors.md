@@ -13,16 +13,17 @@ Toda exceção do pacote estende `ESignatureException`, que tem o público `conn
 | `UnsupportedFeature` | O driver não faz o que foi pedido | `feature` | Com outro pedido |
 | `ProviderRejected` | O provedor recusou a chamada; num envio, nada foi criado | `httpStatus`, `codes` | Não |
 | `PlanOrPermission` | O token, o plano ou os créditos não permitem | `codes` | Depois de ajustar a conta |
-| `RateLimited` | Requisições demais | `retryAfter`, em segundos | Sim, depois |
+| `RateLimited` | Requisições demais | `retryAfter` em segundos, se informado | Confira o envio com `resume()` antes |
+| `DownloadTooLarge` | O arquivo ultrapassa `max_download_bytes` | `maxBytes` | Confira o limite de download antes |
 | `UnknownOutcome` | O documento pode ou não ter sido criado | `submission`, `candidates` | **Nunca com `submit()`** |
 | `ProviderUnavailable` | Uma leitura falhou | `httpStatus` | Sim |
 | `RequestNotFound` | O provedor não conhece o id, ou o documento foi excluído | `reference` | Não |
 | `ArtifactNotAvailable` | O arquivo não está disponível | `artifact` | Depois, a menos que o documento tenha terminado sem ele |
 | `InvalidWebhook` | A assinatura de um webhook falta ou está errada, ou não há segredo configurado | | O provedor repete |
 
-`find()`, `download()` e `resume()` podem lançar `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` e `ProviderRejected`. Só o `download()` lança `ArtifactNotAvailable`. Veja [Status e download](./status-and-download). O `InvalidWebhook` vem do `handleWebhook()`. A rota do pacote o transforma em 401 e não o registra em log, então um segredo errado aparece como entregas recusadas no provedor. Veja [Webhooks](./webhooks).
+`find()`, `download()` e `resume()` podem lançar `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` e `ProviderRejected`. Só o `download()` lança `ArtifactNotAvailable` ou `DownloadTooLarge`. Veja [Status e download](./status-and-download). O `InvalidWebhook` vem do `handleWebhook()`. A rota do pacote o transforma em 401 e não o registra em log, então um segredo errado aparece como entregas recusadas no provedor. Veja [Webhooks](./webhooks).
 
-Que o limite de requisições recusa antes de fazer qualquer coisa é a nossa leitura do HTTP 429. Não foi possível verificar com uma criação.
+No sandbox em 29/12/2026, vimos HTTP 429 em consultas. Não confirmamos se a Autentique sempre recusa o envio antes de criar o documento. Se `submit()` lançar `RateLimited`, aguarde o prazo de `retryAfter` quando informado. Depois, chame [`resume()`](./submitting#retomar) com a submissão guardada em `SubmissionStarted` e o pedido original. Confira os candidatos de `UnknownOutcome`. Uma lista vazia não prova que nada foi criado. Confirme na Autentique antes de reenviar.
 
 ## Tratar
 
@@ -56,7 +57,10 @@ try {
 } catch (UnknownOutcome $exception) {
     echo 'check before sending again';
 } catch (RateLimited $exception) {
-    echo "try again in {$exception->retryAfter} seconds";
+    if ($exception->retryAfter !== null) {
+        echo "wait {$exception->retryAfter} seconds, then ";
+    }
+    echo 'check the submission with resume()';
 } catch (InvalidRequest $exception) {
     echo json_encode($exception->errors);
 } catch (ESignatureException $exception) {
@@ -65,7 +69,7 @@ try {
 ```
 
 ```text
-try again in 21 seconds
+wait 21 seconds, then check the submission with resume()
 ```
 
 ## O que uma exceção nunca leva

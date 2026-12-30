@@ -48,7 +48,9 @@ AUTENTIQUE_WEBHOOK_SECRET_DOCUMENT=
 AUTENTIQUE_WEBHOOK_SECRET_SIGNATURE=
 ```
 
-A assinatura é o HMAC-SHA256 do corpo cru, no cabeçalho `x-autentique-signature`. Ela é comparada com cada segredo preenchido; um vazio é ignorado. Sem nenhum segredo, todo webhook é recusado.
+O driver calcula o HMAC-SHA256 do corpo original com cada segredo preenchido e compara o resultado com `x-autentique-signature`. Sem nenhum segredo, ele recusa todos os webhooks.
+
+**Cada segredo autentica a conexão inteira.** O driver aceita qualquer tipo de evento assinado com um dos dois segredos. Se um deles vazar, troque esse segredo e confira os eventos dos dois tipos no provedor.
 
 ## Eventos
 
@@ -244,7 +246,7 @@ As opções precisam do `webhook.secrets` daquela conta. O `reference->connectio
 Conferido em 29 e 30/12/2026:
 
 - cada endpoint assina com o seu segredo;
-- `document.finished` chegou depois que o único signatário assinou;
+- `document.finished` chegou antes de `signature.accepted` em um documento com um signatário;
 - uma recusa mandou `signature.rejected` e `document.updated`, e nenhum `document.finished`;
 - os eventos chegaram fora da ordem em que foram criados, inclusive `document.created` depois de `signature.created`;
 - depois de uma resposta 500, o mesmo evento voltou cerca de dois minutos depois, com o mesmo id, corpo e assinatura. Só uma repetição de cada foi observada.

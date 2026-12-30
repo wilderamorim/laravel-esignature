@@ -20,7 +20,8 @@ Nothing is released yet. The driver validates, sends, resumes, reads, downloads 
 | `endpoint` | The address of the API. It has to be `https` |
 | `timeout`, `connect_timeout` | Seconds. 60 and 10 |
 | `reconcile_skew` | Seconds of clock difference that `resume()` tolerates. 300 |
-| `max_file_bytes` | The largest file accepted. 5 MB, the limit seen on the free plan; raise it if your plan accepts more |
+| `max_file_bytes` | Upload limit in bytes. Defaults to 5 MiB |
+| `max_download_bytes` | [Download limit](./status-and-download) per file, in bytes. Defaults to 20 MiB |
 | `webhook.secrets` | The secrets of your webhook endpoints, one for each. See [Webhooks](./webhooks) |
 
 `validate()` needs no token, so [the fake](./testing) applies these rules in your tests.
@@ -86,9 +87,9 @@ partial_signing_order
 
 `AutentiqueOptions` has `refusable`, `stopOnRejected` and `folderId`. A `null` keeps the default of Autentique, and its default is to stop the document on a refusal.
 
-Set `refusable: true` if the signer may refuse. In a sandbox test on 2026-12-30, the signing page had no option to refuse without it.
+Use `new AutentiqueOptions(refusable: true)` to let signers decline. In the sandbox on 2026-12-30, the signing page showed the decline button only with this setting.
 
-In a test of the same day, a signer by link had to identify themselves on Autentique before seeing the document.
+In the Autentique sandbox on 2026-12-30, a signer invited by link had to sign in before viewing the document. A WhatsApp invitation opened without a login and showed the signer’s name, with the CPF and date of birth masked. Keep the invitation link private.
 
 `order` makes the document sortable. In the sandbox, on 2026-12-29, only the first signer of a sortable document received the invitation.
 
@@ -134,7 +135,7 @@ foreach (ESignature::submit($byPhone)->remote->signers as $signer) {
 ["signer-2",null,null]
 ```
 
-**Store `SignerState::$id`.** The provider returns no phone and there is no signing link for a signer by phone: if the message does not arrive, you have no link to send instead. Autentique does not fill in an email from what you sent, but when you read the request `SignerState::$email` may carry the email of the account of the signer; in the sandbox it was empty. `resume()` compares the channel and the name. In the sandbox, on 2026-12-30, one WhatsApp request with a name and a phone was accepted, and the name came back when the document was read and listed. That was one sample: a name with SMS was not sent. If `resume()` offers no candidate, check the panel before you submit again.
+**Store `SignerState::$id`.** The provider returns no phone and the package returns no signing link for a signer invited by phone: if the message does not arrive, you have no link to send instead. Autentique does not fill in an email from what you sent, but when you read the request `SignerState::$email` may carry the email of the account of the signer; in the sandbox it was empty. `resume()` compares the channel and the name. In the sandbox, on 2026-12-30, one WhatsApp request with a name and a phone was accepted, and the name came back when the document was read and listed. That was one sample: a name with SMS was not sent. If `resume()` offers no candidate, check the panel before you submit again.
 
 Limiting and authorizing this sending is the job of your application: who may send, how often and to which numbers. The package checks only the shape of the number, and each message goes to whoever owns it and may spend credit of your account.
 

@@ -25,6 +25,9 @@ return [
             // The limit of the free plan. Paid plans accept 20 MB.
             'max_file_bytes' => 5 * 1024 * 1024,
 
+            // The signed PDF can be larger than the upload.
+            'max_download_bytes' => env('AUTENTIQUE_MAX_DOWNLOAD_BYTES', 20 * 1024 * 1024),
+
             // Seconds of clock difference tolerated by resume().
             'reconcile_skew' => 300,
 
@@ -36,6 +39,11 @@ return [
                 ],
             ],
         ],
+
+        // Register your custom driver with ESignature::extend('acme', ...) in a service provider's boot() method.
+        // 'acme' => [
+        //     'driver' => 'acme',
+        // ],
 
     ],
 

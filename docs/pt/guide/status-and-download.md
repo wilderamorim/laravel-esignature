@@ -76,7 +76,9 @@ A Autentique não tem campo de status, então o pacote deriva um da resposta del
 
 **Parcialmente assinado não é concluído.** Um documento que um de dois assinou está `Pending`.
 
-O `Completed` vem dos contadores. No sandbox, em 30/12/2026, um documento com um signatário foi lido como `Completed` depois que ele assinou. Um documento com dois signatários, que assinaram em paralelo, também foi lido como `Completed` depois que os dois assinaram. Cada caso é uma amostra: três ou mais signatários e a assinatura em ordem não foram observados, nem o evento `document.finished` da Autentique. O `Expired` vem do prazo que você enviou. No sandbox, em 30/12/2026, a página de assinatura de um documento com prazo vencido disse que o documento não existia, enquanto a API continuava a devolvê-lo com o prazo. Foi um documento, com um signatário convidado por e-mail.
+O `find()` calcula o status `Completed` pelos contadores. No sandbox em 30/12/2026, vimos esse status com um signatário e com dois assinando em paralelo. Recebemos o [webhook](./webhooks) `document.finished` uma vez, com um signatário. Não testamos três ou mais signatários nem uma sequência completa de assinaturas em ordem.
+
+O `Expired` vem do prazo que você definiu. No mesmo sandbox, um convite vencido levou a uma página que dizia que o documento não existia. A API continuou a devolver o documento e o prazo.
 
 ## Download
 
@@ -99,7 +101,11 @@ still open, 22 bytes of a partial file exist
 
 São dois artefatos. `Artifact::Original` é o arquivo como o provedor o armazena. `Artifact::Signed` é o arquivo com as assinaturas, e no sandbox ele baixou enquanto um de dois signatários ainda não tinha assinado. Confira o status antes de tratá-lo como final.
 
-O conteúdo vem como string. Um arquivo que ainda não existe lança `ArtifactNotAvailable`, e uma resposta que não é PDF lança `ProviderUnavailable`.
+O `download()` devolve o PDF como string. Se faltar o endereço do arquivo ou o servidor responder com HTTP 404 ou 425, o driver lança `ArtifactNotAvailable`. Com HTTP 429, lança `RateLimited`. Nos demais casos, a resposta precisa ter status 200 e começar com `%PDF-`. Caso contrário, o driver lança `ProviderUnavailable`.
+
+O PDF assinado pode ficar maior que o original. Cada conexão tem um `max_download_bytes` independente do limite de envio (`max_file_bytes`). O padrão é 20 MiB por arquivo. Para mudar na conexão padrão da Autentique, defina `AUTENTIQUE_MAX_DOWNLOAD_BYTES` em bytes, com um número inteiro positivo.
+
+O driver aceita o arquivo no limite exato. Se o `Content-Length` passar do limite, a transferência para nos cabeçalhos. Mesmo sem esse cabeçalho, o driver confere cada bloco ao recebê-lo. Se o arquivo passar do limite, o driver descarta o conteúdo parcial e lança `DownloadTooLarge`. A propriedade `maxBytes` da exceção informa o limite.
 
 ## O endereço do arquivo é segredo
 

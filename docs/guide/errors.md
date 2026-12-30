@@ -13,16 +13,17 @@ Every exception of the package extends `ESignatureException`, which has the publ
 | `UnsupportedFeature` | The driver does not do what was asked | `feature` | With another request |
 | `ProviderRejected` | The provider refused the call; in a submission, nothing was created | `httpStatus`, `codes` | No |
 | `PlanOrPermission` | The token, the plan or the credits do not allow it | `codes` | After fixing the account |
-| `RateLimited` | Too many requests | `retryAfter`, in seconds | Yes, later |
+| `RateLimited` | Too many requests | `retryAfter` in seconds, if provided | Check a submission with `resume()` first |
+| `DownloadTooLarge` | The file exceeds `max_download_bytes` | `maxBytes` | Review the download limit first |
 | `UnknownOutcome` | The document may or may not have been created | `submission`, `candidates` | **Never with `submit()`** |
 | `ProviderUnavailable` | A read failed | `httpStatus` | Yes |
 | `RequestNotFound` | The provider does not know the id, or the document was deleted | `reference` | No |
 | `ArtifactNotAvailable` | The file is not available | `artifact` | Later, unless the document ended without it |
 | `InvalidWebhook` | The signature of a webhook is missing or wrong, or no secret is configured | | The provider repeats it |
 
-`find()`, `download()` and `resume()` can raise `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` and `ProviderRejected`. Only `download()` raises `ArtifactNotAvailable`. See [Status and download](./status-and-download). `InvalidWebhook` comes from `handleWebhook()`. The route of the package turns it into a 401 and does not log it, so a wrong secret shows up as refused deliveries at the provider. See [Webhooks](./webhooks).
+`find()`, `download()` and `resume()` can raise `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` and `ProviderRejected`. Only `download()` raises `ArtifactNotAvailable` or `DownloadTooLarge`. See [Status and download](./status-and-download). `InvalidWebhook` comes from `handleWebhook()`. The route of the package turns it into a 401 and does not log it, so a wrong secret shows up as refused deliveries at the provider. See [Webhooks](./webhooks).
 
-That a rate limit refuses the request before doing anything is our reading of HTTP 429. It could not be verified with a creation.
+We saw HTTP 429 on reads in the sandbox on 2026-12-29. We could not verify whether Autentique always rejects a submission before creating the document. If `submit()` raises `RateLimited`, wait for `retryAfter` when available. Then call [`resume()`](./submitting#resume) with the submission saved from `SubmissionStarted` and the original request. Check the candidates in `UnknownOutcome`. An empty list does not prove that nothing was created. Confirm with Autentique before sending again.
 
 ## Catch them
 
@@ -56,7 +57,10 @@ try {
 } catch (UnknownOutcome $exception) {
     echo 'check before sending again';
 } catch (RateLimited $exception) {
-    echo "try again in {$exception->retryAfter} seconds";
+    if ($exception->retryAfter !== null) {
+        echo "wait {$exception->retryAfter} seconds, then ";
+    }
+    echo 'check the submission with resume()';
 } catch (InvalidRequest $exception) {
     echo json_encode($exception->errors);
 } catch (ESignatureException $exception) {
@@ -65,7 +69,7 @@ try {
 ```
 
 ```text
-try again in 21 seconds
+wait 21 seconds, then check the submission with resume()
 ```
 
 ## What an exception never carries

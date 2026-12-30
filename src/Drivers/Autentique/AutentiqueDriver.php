@@ -172,6 +172,13 @@ final class AutentiqueDriver implements Driver, ReceivesWebhooks
 
     public function download(RequestReference $reference, Artifact $artifact): string
     {
+        $limit = $this->setting('max_download_bytes') ?? 20 * 1024 * 1024;
+
+        if ((! is_int($limit) && ! is_string($limit))
+            || filter_var($limit, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw $this->invalid('max_download_bytes', 'It has to be a positive integer.');
+        }
+
         // The address comes from this query and from nowhere else.
         $files = $this->find($reference)->raw['files'] ?? null;
         $url = is_array($files) ? $files[$artifact->value] ?? null : null;
@@ -187,6 +194,7 @@ final class AutentiqueDriver implements Driver, ReceivesWebhooks
         return $this->client()->download(
             new DownloadFile($url, $this->positive('timeout', 60), $this->positive('connect_timeout', 10)),
             $artifact,
+            (int) $limit,
         );
     }
 

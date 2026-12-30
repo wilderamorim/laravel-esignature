@@ -31,17 +31,21 @@ O `resume()` nunca adota um documento. Ele lê só a primeira página da busca, 
 
 Os testes com a Autentique foram feitos no sandbox dela, com uma conta gratuita, em 29/12/2026 e 30/12/2026. Produção e planos pagos não foram testados.
 
-- A Autentique não confirma a entrega do SMS: `delivered` fica vazio mesmo quando a mensagem chega. Não se viu assinatura a partir de um SMS, e a partir do WhatsApp se viu uma.
-- Um signatário por [WhatsApp ou SMS](./autentique#whatsapp-e-sms) com nome foi enviado ao sandbox uma vez, por WhatsApp, e o nome voltou na consulta e na listagem do documento. Nome com SMS não foi enviado, e nenhum webhook de signatário por telefone foi observado.
+- A Autentique não confirma a entrega do SMS: `delivered` fica vazio mesmo quando a mensagem chega. Não se viu assinatura a partir de um SMS, mas a assinatura pelo WhatsApp funcionou.
+- Um signatário por [WhatsApp ou SMS](./autentique#whatsapp-e-sms) com nome foi testado pelo WhatsApp, e o nome voltou na consulta e na listagem do documento. Nome com SMS não foi enviado, e nenhum webhook de signatário por telefone foi observado.
 - Se um convite por WhatsApp ou SMS consome crédito: o saldo não mudou nos testes, o que não prova que seja grátis.
 - Não há garantia de que o CPF enviado com o signatário restrinja quem assina: num teste em sandbox, uma conta com outro CPF assinou. Signatário sem conta não foi testado.
 - Num documento sequencial, só o convite do primeiro signatário foi observado, não o do seguinte depois que ele assina.
-- O `Completed` vem dos contadores. No sandbox, foi visto com um signatário e com dois assinando em paralelo, uma amostra de cada. Três ou mais signatários e a assinatura em ordem não foram vistos.
-- Que o limite de requisições recusa uma criação antes de fazer qualquer coisa.
+- O `Completed` vem dos contadores. No sandbox, foi visto com um signatário e com dois assinando em paralelo. Três ou mais signatários e a assinatura em ordem não foram vistos.
+- Se o [HTTP 429](./errors) sempre impede a criação do documento. Confira com `resume()` antes de reenviar.
 - `signature.delivery_failed`, `document.deleted` e `signature.deleted` não foram observados. São lidos como o provedor os documenta.
 - `document.finished` foi visto uma vez, com um signatário, e `signature.rejected` uma vez.
 - Quantas vezes e com que intervalo a Autentique repete um webhook. Uma repetição, cerca de dois minutos depois, foi observada em dois eventos.
 - Um webhook de signatário por link sem usuário só foi visto na criação da assinatura.
+
+## Downloads
+
+O [limite de download](./status-and-download) é de 20 MiB por arquivo por padrão, independentemente do limite de envio. A aplicação precisa de memória suficiente para a string devolvida.
 
 ## Integridade do arquivo
 

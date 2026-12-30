@@ -21,12 +21,20 @@ php artisan vendor:publish --tag=esignature-config
 
 ## Configurar o sandbox
 
-Crie um token na sua conta da [Autentique](https://www.autentique.com.br) e coloque os dois valores no `.env`:
+Crie um token na sua conta da [Autentique](https://www.autentique.com.br) e preencha o `.env` da aplicação.
 
 ```ini
+ESIGNATURE_CONNECTION=autentique
 AUTENTIQUE_TOKEN=your-token
 AUTENTIQUE_SANDBOX=true
+AUTENTIQUE_MAX_DOWNLOAD_BYTES=20971520
+AUTENTIQUE_WEBHOOK_SECRET_DOCUMENT=
+AUTENTIQUE_WEBHOOK_SECRET_SIGNATURE=
 ```
+
+`ESIGNATURE_CONNECTION` escolhe a conexão padrão (`autentique`). O limite de download é opcional e vale para cada arquivo. O padrão é 20 MiB (20.971.520 bytes).
+
+Deixe os dois segredos em branco se não usar [webhooks](./webhooks). Para recebê-los, preencha o segredo de cada endpoint que cadastrar e ative `webhooks.enabled` em `config/esignature.php`.
 
 O `AUTENTIQUE_SANDBOX` é obrigatório e não tem valor padrão. O token e o endereço da API são os mesmos para documento de teste e de verdade, então o pacote não adivinha: sem a opção, ele lança `InvalidConfiguration` e não envia nada. Assim, esquecê-la não cria um documento real e cobrado.
 

@@ -48,7 +48,9 @@ AUTENTIQUE_WEBHOOK_SECRET_DOCUMENT=
 AUTENTIQUE_WEBHOOK_SECRET_SIGNATURE=
 ```
 
-The signature is the HMAC-SHA256 of the raw body, in the `x-autentique-signature` header. It is compared with each secret that is set; an empty one is ignored. With no secret at all, every webhook is refused.
+The driver compares `x-autentique-signature` with the HMAC-SHA256 of the raw body for each nonempty secret. With no secret configured, it rejects every webhook.
+
+**Either secret authenticates the entire connection.** The driver accepts any event type with either valid signature. If one secret leaks, rotate it and check events of both types against the provider.
 
 ## Events
 
@@ -244,7 +246,7 @@ The settings need `webhook.secrets` of that account. `reference->connection` is 
 Checked on 2026-12-29 and 2026-12-30:
 
 - each endpoint signs with its own secret;
-- `document.finished` arrived after the only signer signed;
+- `document.finished` arrived before `signature.accepted` for a document with one signer;
 - a refusal sent `signature.rejected` and `document.updated`, and no `document.finished`;
 - events arrived out of the order they were created in, including `document.created` after `signature.created`;
 - after an answer of 500, the same event came back about two minutes later with the same id, body and signature. Only one retry of each was observed.

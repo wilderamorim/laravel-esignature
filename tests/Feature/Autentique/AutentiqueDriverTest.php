@@ -22,6 +22,7 @@ use ElePHPant\ESignature\Events\SubmissionRejected;
 use ElePHPant\ESignature\Events\SubmissionStarted;
 use ElePHPant\ESignature\Events\SubmissionStepCompleted;
 use ElePHPant\ESignature\Exceptions\ArtifactNotAvailable;
+use ElePHPant\ESignature\Exceptions\DownloadTooLarge;
 use ElePHPant\ESignature\Exceptions\ESignatureException;
 use ElePHPant\ESignature\Exceptions\InvalidConfiguration;
 use ElePHPant\ESignature\Exceptions\InvalidRequest;
@@ -33,8 +34,10 @@ use ElePHPant\ESignature\Exceptions\RequestNotFound;
 use ElePHPant\ESignature\Exceptions\UnknownOutcome;
 use ElePHPant\ESignature\Facades\ESignature;
 use ElePHPant\ESignature\Tests\Fixtures\Autentique\Payloads;
+use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use Psr\Http\Message\StreamInterface;
 use Saloon\Data\MultipartValue;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Exceptions\StrayRequestException;
@@ -548,6 +551,89 @@ test('download fetches the file at the address of the API, without the token', f
     [Artifact::Original, FILE_URL.'&original'],
     [Artifact::Signed, FILE_URL],
 ]);
+
+test('a connection without a configured download limit defaults to 20 MiB', function (): void {
+    fileAnswer('%PDF-', 200, ['Content-Length' => '20971521']);
+    $driver = new AutentiqueDriver('custom', ['token' => TOKEN]);
+    $exception = failure(fn () => $driver->download(documentOne(), Artifact::Original), DownloadTooLarge::class);
+
+    expect($exception->maxBytes)->toBe(20 * 1024 * 1024);
+});
+
+test('the download limit includes the last byte and is independent of the upload limit', function (bool $declared): void {
+    $pdf = '%PDF-123';
+    fileAnswer($pdf, 200, $declared ? ['Content-Length' => '8'] : []);
+
+    $driver = autentique(['max_download_bytes' => '8', 'max_file_bytes' => 1]);
+
+    expect($driver->download(documentOne(), Artifact::Original))->toBe($pdf);
+})->with([true, false]);
+
+test('one byte above the download limit raises a safe package exception', function (?string $length): void {
+    fileAnswer('%PDF-1234', 200, $length === null ? [] : ['Content-Length' => $length]);
+
+    $exception = failure(fn () => autentique(['max_download_bytes' => 8])->download(documentOne(), Artifact::Signed), DownloadTooLarge::class);
+
+    expect($exception->maxBytes)->toBe(8)
+        ->and($exception->connection)->toBe('tenant')
+        ->and($exception->getMessage())->toContain('download limit of 8 bytes');
+})->with(['declared' => ['9'], 'unknown' => [null], 'understated' => ['8']]);
+
+test('the transfer stops at the headers or the first overflowing chunk and discards the partial PDF', function (bool $declared): void {
+    $received = [];
+    $sink = null;
+    MockClient::global([
+        GetDocument::class => found(['files' => ['signed' => FILE_URL]]),
+        DownloadFile::class => function (PendingRequest $pending) use ($declared, &$received, &$sink): MockResponse {
+            $config = $pending->config();
+            $headers = $config->get('on_headers');
+            $sink = $config->get('sink');
+            if (! is_callable($headers) || ! $sink instanceof StreamInterface) {
+                throw new LogicException('Missing transfer controls.');
+            }
+            $headers(new PsrResponse(103));
+            $headers(new PsrResponse(200, $declared ? ['Content-Length' => '9'] : []));
+            foreach (['%PDF-', '123', '4', 'unread'] as $chunk) {
+                $received[] = $chunk;
+                $sink->write($chunk);
+            }
+
+            return MockResponse::make();
+        },
+    ]);
+
+    failure(fn () => autentique(['max_download_bytes' => 8])->download(documentOne(), Artifact::Signed), DownloadTooLarge::class);
+
+    expect($received)->toBe($declared ? [] : ['%PDF-', '123', '4'])
+        ->and($sink)->toBeInstanceOf(StreamInterface::class);
+    if ($sink instanceof StreamInterface) {
+        expect($sink->isReadable())->toBeFalse();
+    }
+})->with([true, false]);
+
+test('an oversized error page preserves the HTTP failure', function (int $status, string $class): void {
+    fileAnswer('error page', $status, ['Content-Length' => '10', 'Retry-After' => '9']);
+
+    $exception = failure(fn () => autentique(['max_download_bytes' => 8])->download(documentOne(), Artifact::Signed));
+
+    expect($exception::class)->toBe($class);
+    if ($exception instanceof RateLimited) {
+        expect($exception->retryAfter)->toBe(9);
+    }
+})->with([
+    [404, ArtifactNotAvailable::class],
+    [425, ArtifactNotAvailable::class],
+    [429, RateLimited::class],
+    [500, ProviderUnavailable::class],
+]);
+
+test('an invalid download limit fails before the lookup', function (mixed $value): void {
+    $mock = MockClient::global([]);
+    $exception = failure(fn () => autentique(['max_download_bytes' => $value])->download(documentOne(), Artifact::Original), InvalidConfiguration::class);
+
+    expect($exception->getMessage())->toContain('max_download_bytes');
+    $mock->assertNothingSent();
+})->with([0, -1, 1.5, 'invalid', true, '9223372036854775808']);
 
 test('a file that cannot be delivered says why, without its address', function (string $body, int $status, string $class): void {
     fileAnswer($body, $status, ['Retry-After' => '7', 'Location' => FILE_URL]);

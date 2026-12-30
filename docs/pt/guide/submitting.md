@@ -4,7 +4,7 @@ description: Envie um PDF para assinatura com o Laravel eSignature, guarde a sub
 
 # Envio
 
-O `submit()` envia o pedido ao provedor. Ele pode terminar de três jeitos: o documento foi criado, com certeza não foi criado, ou ninguém sabe.
+O `submit()` envia o pedido ao provedor. O driver pode confirmar a criação, interpretar a resposta como recusa ou informar que o resultado é incerto.
 
 ::: warning Em desenvolvimento
 Nada foi publicado ainda. A Autentique envia e retoma. O que acontece depois do envio chega por [webhook](./webhooks).
@@ -70,7 +70,7 @@ O `document_hashes` é o SHA-256 dos bytes que você entregou ao pacote. Não pr
 |---|---|---|
 | `SubmissionStarted` | Antes de qualquer envio | Guardar a submissão. Se o listener falhar, nada é enviado |
 | `SubmissionStepCompleted` | O provedor criou o documento | Guardar o id remoto |
-| `SubmissionRejected` | O provedor com certeza não criou nada | Marcar a tentativa como recusada |
+| `SubmissionRejected` | O driver interpretou a resposta como recusa, inclusive no HTTP 429 | Guardar a submissão para conferência |
 
 Se um listener de `SubmissionStepCompleted` falhar, o `submit()` lança a exceção desse listener, mas o documento já foi criado e enviado. **Não envie de novo sem conferir**: procure o documento como explicado [abaixo](#quando-o-resultado-e-desconhecido). Guardar o que o `SubmissionStarted` entregou, e não deixar o job se repetir sozinho, protege você de um segundo documento cobrado.
 
@@ -172,13 +172,26 @@ Dois cliques num botão, ou um job que roda duas vezes, enviam dois documentos. 
 
 <!-- php
 MockClient::destroyGlobal();
-MockClient::global([MockResponse::make(['data' => ['createDocument' => ['id' => 'document-2']]])]);
+MockClient::global([
+    MockResponse::make(['data' => ['createDocument' => ['id' => 'document-2']]]),
+    MockResponse::make(['message' => 'Too Many Attempts.'], 429),
+]);
 -->
 
 ```php
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
+
+// Register once in a service provider. Here each contract has a unique, application-generated title.
+Event::listen(SubmissionStarted::class, function (SubmissionStarted $event) {
+    $submission = $event->submission;
+    if (preg_match('/^Service agreement 2030-([0-9]+)$/D', $submission->title, $matches)) {
+        if (! Cache::forever("contract:{$matches[1]}:submission", $submission->toArray())) {
+            throw new RuntimeException('Could not save the submission. Sending stopped.');
+        }
+    }
+});
 
 final class SendContract implements ShouldQueue
 {
@@ -200,17 +213,19 @@ final class SendContract implements ShouldQueue
 
             $request = $this->request();
             ESignature::validate($request); // an invalid request leaves no mark
-            Cache::forever($key, []); // stays on any failure from here on
+            if (! Cache::forever($key, [])) {
+                throw new RuntimeException('Could not record the attempt. Sending stopped.');
+            }
 
             try {
                 $submission = ESignature::submit($request);
             } catch (UnknownOutcome $exception) {
-                Cache::forever($key, $exception->submission->toArray()); // to resume() later
-
-                return;
+                return; // the synchronous listener already stored the submission
             }
 
-            Cache::forever($key, $submission->toArray());
+            if (! Cache::forever($key, $submission->toArray())) {
+                throw new RuntimeException('Document sent. Check the provider before taking any further action.');
+            }
         });
     }
 
@@ -225,17 +240,29 @@ final class SendContract implements ShouldQueue
 SendContract::dispatchSync(17);
 SendContract::dispatchSync(17); // the second time does nothing
 
-echo Cache::get('contract:17:submission')['remote_id'];
+echo Cache::get('contract:17:submission')['remote_id'], PHP_EOL;
+
+try {
+    SendContract::dispatchSync(18);
+} catch (\ElePHPant\ESignature\Exceptions\RateLimited $exception) {
+    $stored = Cache::get('contract:18:submission');
+    echo Submission::fromArray($stored)->title;
+}
 ```
 
 ```text
 store false
 sent
 document-2
+store false
+refused
+Service agreement 2030-18
 ```
 
-Qualquer outra falha faz o job falhar e deixa a marca vazia. Só a remova quando souber que nada foi criado. O `SubmissionRejected` só é disparado nesse caso, então o listener dele é um bom lugar. Não decida pela classe da exceção: um listener de `SubmissionStepCompleted` pode lançar qualquer uma delas depois de o documento ter sido criado.
+Se o listener lançar `Could not save the submission. Sending stopped.`, o driver parou antes de enviar. Corrija a falha do cache, obtenha o mesmo lock e remova a marca com `Cache::forget($key)` apenas se ela ainda for `[]` e corresponder àquela tentativa. Uma marca vazia sozinha não prova que o envio falhou.
+
+O segundo contrato recebe [HTTP 429](./errors). O listener síncrono de `SubmissionStarted` guardou a submissão antes de a requisição sair da aplicação. Depois da espera, passe `Submission::fromArray($stored)` e o pedido original ao [`resume()`](#retomar). Só remova a marca depois de confirmar que o documento não existe. O evento `SubmissionRejected` sozinho não basta. Um listener de `SubmissionStepCompleted` também pode lançar uma exceção depois da criação do documento.
 
 ## Erros
 
-Uma recusa certa lança a própria exceção. Veja [Erros](./errors).
+Veja em [Erros](./errors) como tratar cada resposta.

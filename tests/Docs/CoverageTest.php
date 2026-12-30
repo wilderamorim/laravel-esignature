@@ -29,6 +29,14 @@ function guide(string $folder, string ...$pages): string
     ));
 }
 
+test('the installation example includes every environment setting', function (string $path): void {
+    preg_match_all("/env\('([A-Z_]+)'/", (string) file_get_contents(Pages::ROOT.'/config/esignature.php'), $settings);
+    preg_match('/```ini\n(.*?)\n```/s', (string) file_get_contents(Pages::ROOT.'/'.$path), $block);
+    preg_match_all('/^([A-Z_]+)=/m', $block[1] ?? '', $keys);
+
+    expect($keys[1])->not->toBeEmpty()->toEqualCanonicalizing($settings[1]);
+})->with(['README.md', 'docs/guide/getting-started.md', 'docs/pt/guide/getting-started.md']);
+
 test('every exception is in the errors page', function (string $folder): void {
     $page = guide($folder, 'errors');
     $missing = array_filter(classNames('Exceptions'), static fn (string $name): bool => ! str_contains($page, "`{$name}`"));

@@ -35,6 +35,7 @@ test('the configuration has the connection and webhook defaults', function (): v
                 'timeout' => 60,
                 'connect_timeout' => 10,
                 'max_file_bytes' => 5 * 1024 * 1024,
+                'max_download_bytes' => 20 * 1024 * 1024,
                 'reconcile_skew' => 300,
                 'webhook' => ['secrets' => [null, null]],
             ],

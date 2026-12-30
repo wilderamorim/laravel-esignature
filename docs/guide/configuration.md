@@ -22,7 +22,7 @@ This creates `config/esignature.php` with the content below. Tokens and secrets 
 
 <<< ../../config/esignature.php
 
-The settings of the `autentique` connection are explained in [Autentique](./autentique#settings). `reconcile_skew`, `webhook` and `webhooks` are not read yet: they belong to features that come later in version 0.1.
+`ESIGNATURE_CONNECTION` selects the default connection. For [Autentique](./autentique#settings), `reconcile_skew` sets the clock tolerance in seconds for `resume()`. Each connection has its own `webhook.secrets`. The top-level `webhooks` settings control whether Laravel registers the [route](./webhooks), its path and its middleware.
 
 ## Connections
 

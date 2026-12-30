@@ -20,7 +20,8 @@ Nada foi publicado ainda. O driver valida, envia, retoma, consulta, baixa e rece
 | `endpoint` | O endereço da API. Precisa ser `https` |
 | `timeout`, `connect_timeout` | Segundos. 60 e 10 |
 | `reconcile_skew` | Segundos de diferença de relógio que o `resume()` tolera. 300 |
-| `max_file_bytes` | O maior arquivo aceito. 5 MB, o limite visto no plano gratuito; aumente se o seu plano aceitar mais |
+| `max_file_bytes` | Limite de envio em bytes. O padrão é 5 MiB |
+| `max_download_bytes` | [Limite de download](./status-and-download) por arquivo, em bytes. O padrão é 20 MiB |
 | `webhook.secrets` | Os segredos dos seus endpoints de webhook, um de cada. Veja [Webhooks](./webhooks) |
 
 O `validate()` não precisa de token, então [o fake](./testing) aplica essas regras nos seus testes.
@@ -86,9 +87,9 @@ partial_signing_order
 
 O `AutentiqueOptions` tem `refusable`, `stopOnRejected` e `folderId`. Um `null` mantém o padrão da Autentique, e o padrão dela é parar o documento numa recusa.
 
-Defina `refusable: true` se o signatário puder recusar. Num teste no sandbox em 30/12/2026, a página de assinatura não tinha a opção de recusar sem isso.
+Use `new AutentiqueOptions(refusable: true)` para permitir a recusa. No sandbox em 30/12/2026, a página de assinatura só mostrou o botão **Rejeitar** com essa opção.
 
-Em um teste do mesmo dia, um signatário por link precisou se identificar na Autentique antes de ver o documento.
+No sandbox da Autentique em 30/12/2026, quem recebeu um link sem contato precisou se identificar antes de ver o documento. Já o convite por WhatsApp abriu sem login e mostrou o nome do signatário, com CPF e data de nascimento mascarados. Mantenha o link do convite em segredo.
 
 O `order` torna o documento sequencial. No sandbox, em 29/12/2026, só o primeiro signatário de um documento sequencial recebeu o convite.
 
@@ -134,7 +135,7 @@ foreach (ESignature::submit($byPhone)->remote->signers as $signer) {
 ["signer-2",null,null]
 ```
 
-**Guarde o `SignerState::$id`.** O provedor não devolve o telefone e não há link de assinatura para o signatário por telefone: se a mensagem não chegar, não existe link para mandar no lugar. A Autentique não preenche o e-mail com o que você enviou, mas na leitura o `SignerState::$email` pode trazer o e-mail da conta do signatário; no sandbox ele veio vazio. O `resume()` compara o canal e o nome. No sandbox, em 30/12/2026, um pedido por WhatsApp com nome e telefone foi aceito, e o nome voltou na consulta e na listagem do documento. Foi uma amostra: nome com SMS não foi enviado. Se o `resume()` não oferecer candidato, confira no painel antes de enviar de novo.
+**Guarde o `SignerState::$id`.** O provedor não devolve o telefone e o pacote não devolve link de assinatura para quem recebe o convite por telefone: se a mensagem não chegar, não existe link para mandar no lugar. A Autentique não preenche o e-mail com o que você enviou, mas na leitura o `SignerState::$email` pode trazer o e-mail da conta do signatário; no sandbox ele veio vazio. O `resume()` compara o canal e o nome. No sandbox, em 30/12/2026, um pedido por WhatsApp com nome e telefone foi aceito, e o nome voltou na consulta e na listagem do documento. Foi uma amostra: nome com SMS não foi enviado. Se o `resume()` não oferecer candidato, confira no painel antes de enviar de novo.
 
 Limitar e autorizar esse envio é responsabilidade da sua aplicação: quem pode enviar, com que frequência e para quais números. O pacote confere só o formato do número, e cada mensagem chega a quem for o dono dele e pode gastar crédito da sua conta.
 

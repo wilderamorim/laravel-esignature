@@ -13,10 +13,12 @@ use ElePHPant\ESignature\Drivers\Autentique\Requests\GetDocument;
 use ElePHPant\ESignature\Drivers\Autentique\Requests\SearchDocuments;
 use ElePHPant\ESignature\Enums\Artifact;
 use ElePHPant\ESignature\Exceptions\ArtifactNotAvailable;
+use ElePHPant\ESignature\Exceptions\DownloadTooLarge;
 use ElePHPant\ESignature\Exceptions\ESignatureException;
 use ElePHPant\ESignature\Exceptions\ProviderUnavailable;
 use ElePHPant\ESignature\Exceptions\RequestNotFound;
 use ElePHPant\ESignature\Exceptions\UnknownOutcome;
+use GuzzleHttp\Psr7\Utils;
 use Saloon\Exceptions\NoMockResponseFoundException;
 use Saloon\Exceptions\StrayRequestException;
 use Saloon\Http\Request;
@@ -111,9 +113,16 @@ final readonly class Client
      *
      * @throws ESignatureException
      */
-    public function download(DownloadFile $request, Artifact $artifact): string
+    public function download(DownloadFile $request, Artifact $artifact, int $maxBytes): string
     {
-        [$status, $contents, $retryAfter] = $this->read(static fn (): Response => $request->send());
+        $buffer = new DownloadBuffer($maxBytes);
+        $request->config()->merge(['sink' => $buffer, 'on_headers' => $buffer->checkHeaders(...)]);
+
+        try {
+            [$status, $contents, $retryAfter] = $this->read(static fn (): Response => $request->send(), $buffer);
+        } finally {
+            $buffer->close();
+        }
 
         if ($status === 425 || $status === 404) {
             throw new ArtifactNotAvailable('The file is not available.', $artifact, $this->errors->connection);
@@ -153,17 +162,40 @@ final readonly class Client
      * @param  Closure(): Response  $send
      * @return array{int, string, mixed} the status, the body and the Retry-After header
      *
-     * @throws ProviderUnavailable
+     * @throws ProviderUnavailable|DownloadTooLarge
      */
-    private function read(Closure $send): array
+    private function read(Closure $send, ?DownloadBuffer $buffer = null): array
     {
         try {
             $response = $send();
 
-            return [$response->status(), $response->body(), $response->header('Retry-After')];
+            // Saloon mocks and custom senders can supply their own stream instead of writing to the sink.
+            if ($buffer !== null) {
+                if ($response->getPsrResponse()->getBody() !== $buffer) {
+                    $buffer->checkHeaders($response->getPsrResponse());
+                    Utils::copyToStream($response->stream(), $buffer);
+                }
+                $buffer->rewind();
+            }
+
+            return [$response->status(), $buffer?->getContents() ?? $response->body(), $response->header('Retry-After')];
         } catch (StrayRequestException|NoMockResponseFoundException $exception) {
             throw $exception;
         } catch (Throwable) {
+            $errorResponse = $buffer?->errorResponse();
+
+            if ($errorResponse !== null) {
+                return $errorResponse;
+            }
+
+            if ($buffer?->exceeded()) {
+                throw new DownloadTooLarge(
+                    "The file exceeds the download limit of {$buffer->maxBytes} bytes (max_download_bytes).",
+                    $buffer->maxBytes,
+                    $this->errors->connection,
+                );
+            }
+
             throw new ProviderUnavailable('Autentique did not answer.', null, $this->errors->connection);
         }
     }

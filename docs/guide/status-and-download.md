@@ -76,7 +76,9 @@ Autentique has no status field, so the package derives one from its answer. The 
 
 **Partly signed is not completed.** A document that one of two has signed is `Pending`.
 
-`Completed` comes from the counters. In the sandbox, on 2026-12-30, a document with one signer read as `Completed` after that signer signed. A document with two signers who signed in parallel also read as `Completed` after both signed. Each case is one sample: three or more signers and signing in order have not been observed, and neither has the `document.finished` event of Autentique. `Expired` comes from the deadline you sent. In the sandbox, on 2026-12-30, the signing page of a document past its deadline said that the document did not exist, while the API kept returning it with its deadline. That was one document, with a signer invited by email.
+`find()` derives `Completed` from the counters. In the sandbox on 2026-12-30, we saw it with one signer and with two signing in parallel. We saw the [webhook](./webhooks) `document.finished` once, with one signer. We did not test three or more signers or a full signing sequence.
+
+`Expired` comes from the deadline you set. In the same sandbox, an expired invitation led to a page saying the document did not exist. The API still returned the document and its deadline.
 
 ## Download
 
@@ -99,7 +101,11 @@ still open, 22 bytes of a partial file exist
 
 There are two artifacts. `Artifact::Original` is the file as the provider stores it. `Artifact::Signed` is the file with the signatures, and in the sandbox it downloaded while one of two signers had not signed yet. Check the status before treating it as final.
 
-The contents come back as a string. A file that does not exist yet raises `ArtifactNotAvailable`, and an answer that is not a PDF raises `ProviderUnavailable`.
+`download()` returns the PDF as a string. A missing file address, HTTP 404 or HTTP 425 raises `ArtifactNotAvailable`. HTTP 429 raises `RateLimited`. Other responses must have HTTP 200 and start with `%PDF-` or the driver raises `ProviderUnavailable`.
+
+The signed PDF can be larger than the upload. Set `max_download_bytes` on the connection independently of `max_file_bytes`. The default is 20 MiB per file. To change it on the default Autentique connection, set `AUTENTIQUE_MAX_DOWNLOAD_BYTES` to a positive integer in bytes.
+
+A file exactly at the limit is accepted. If `Content-Length` exceeds the limit, the driver stops at the headers. It also checks each chunk as it arrives, even without that header. On overflow it discards the partial file and throws `DownloadTooLarge`. The exception’s `maxBytes` tells you the limit.
 
 ## File addresses are secrets
 
