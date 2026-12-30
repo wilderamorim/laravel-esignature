@@ -7,6 +7,7 @@ namespace ElePHPant\ESignature\Testing;
 use Closure;
 use DateTimeImmutable;
 use ElePHPant\ESignature\Contracts\Driver;
+use ElePHPant\ESignature\Data\Document;
 use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Submission;
@@ -26,6 +27,7 @@ use ElePHPant\ESignature\Exceptions\UnsupportedFeature;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Event;
 use Orchestra\Testbench\TestCase;
+use RuntimeException;
 use Saloon\Config;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -35,13 +37,15 @@ use Throwable;
  * The contract of a driver as a test suite. Extend it, give the three abstract methods and run it with PHPUnit or
  * Pest. It needs orchestra/testbench.
  *
- * It sees the requests made with Saloon, which the package uses, and refuses the ones without a mock for the rest of
- * the process. It does not see any other HTTP client, the one of Laravel included: with such a driver, the tests
- * about HTTP prove nothing, so check it in a test of your own.
+ * It counts the requests made with Saloon, which the package uses, and refuses the ones without a mock for the rest
+ * of the process. It does not see any other HTTP client, the one of Laravel included: with such a driver, override
+ * providerCalls(), or the tests about calls to the provider prove nothing.
  */
 abstract class DriverContractTestCase extends TestCase
 {
-    private static bool $strayRequestsRefused = false;
+    private static bool $saloonWatched = false;
+
+    private static int $saloonRequests = 0;
 
     /** @var list<SubmissionStarted|SubmissionStepCompleted|SubmissionRejected> */
     private array $events = [];
@@ -70,6 +74,15 @@ abstract class DriverContractTestCase extends TestCase
     }
 
     /**
+     * How many calls have reached the provider so far. Only the difference between two readings is used. The default
+     * counts the requests of Saloon: override it when the driver uses another client.
+     */
+    protected function providerCalls(): int
+    {
+        return self::$saloonRequests;
+    }
+
+    /**
      * @param  Application  $app
      * @return list<class-string>
      */
@@ -83,9 +96,12 @@ abstract class DriverContractTestCase extends TestCase
         parent::setUp();
 
         // Each call adds a global middleware to Saloon, so only once.
-        if (! self::$strayRequestsRefused) {
+        if (! self::$saloonWatched) {
             Config::preventStrayRequests();
-            self::$strayRequestsRefused = true;
+            Config::globalMiddleware()->onRequest(static function (): void {
+                self::$saloonRequests++;
+            });
+            self::$saloonWatched = true;
         }
 
         MockClient::destroyGlobal();
@@ -161,6 +177,23 @@ abstract class DriverContractTestCase extends TestCase
         $this->assertSame($submission->remoteId, $last === false ? null : $last->submission->remoteId);
     }
 
+    public function test_nothing_is_sent_when_a_listener_of_submission_started_fails(): void
+    {
+        $this->arrange(Scenario::SubmitSucceeds);
+        $failure = new RuntimeException('The submission could not be stored.');
+        Event::listen(SubmissionStarted::class, static fn () => throw $failure);
+        $calls = $this->providerCalls();
+
+        try {
+            $this->driver()->submit($this->request());
+            $this->fail('submit() went on after a listener of SubmissionStarted failed.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame($failure, $exception);
+        }
+
+        $this->assertSame($calls, $this->providerCalls(), 'The provider was called before SubmissionStarted.');
+    }
+
     public function test_a_refused_submission_dispatches_started_and_then_rejected(): void
     {
         $this->arrange(Scenario::SubmitRejected);
@@ -187,6 +220,10 @@ abstract class DriverContractTestCase extends TestCase
         $this->assertSame(SubmissionStarted::class, $this->eventNames()[0] ?? null);
         $this->assertNotContains(SubmissionRejected::class, $this->eventNames());
         $this->assertSame($unknown->submission->id, $this->events[0]->submission->id);
+
+        foreach ($this->events as $event) {
+            $this->assertFalse($event->submission->completed, 'A submission with an unknown outcome was announced as completed.');
+        }
     }
 
     public function test_a_submission_survives_storage_and_carries_no_signer(): void
@@ -226,6 +263,55 @@ abstract class DriverContractTestCase extends TestCase
         }
 
         $this->assertCount(1, array_unique($candidates), 'resume() created a document.');
+        $this->assertSame([], $this->events, 'resume() announced a submission.');
+    }
+
+    public function test_resume_of_a_refused_submission_creates_nothing(): void
+    {
+        $this->arrange(Scenario::SubmitRejected);
+        $this->assertContractException(ProviderRejected::class, fn () => $this->driver()->submit($this->request()));
+        $rejected = end($this->events);
+        $this->assertInstanceOf(SubmissionRejected::class, $rejected);
+        $this->events = [];
+
+        // Twice: a driver that created a document in the first call would find it in the second.
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            try {
+                $this->driver()->resume($rejected->submission, $this->request());
+                $this->fail('resume() of a submission without a remote id must raise UnknownOutcome.');
+            } catch (UnknownOutcome $exception) {
+                $this->assertSame([], $exception->candidates, 'The provider refused: there is no document to find.');
+            }
+        }
+
+        $this->assertSame([], $this->events, 'resume() announced a submission.');
+    }
+
+    public function test_resume_refuses_a_request_that_is_not_the_one_submitted(): void
+    {
+        $this->arrange(Scenario::RequestPending);
+        $request = $this->request();
+        $submitted = $this->driver()->submit($request);
+        $document = $request->documents[0];
+
+        $others = [
+            'another title' => new SignatureRequest($request->title.' (changed)', $request->documents, $request->signers, $request->message, $request->expiresAt, $request->options),
+            'other contents' => new SignatureRequest($request->title, [
+                Document::fromContents($document->contents()."\n% changed", $document->name()),
+                ...array_slice($request->documents, 1),
+            ], $request->signers, $request->message, $request->expiresAt, $request->options),
+        ];
+        $this->events = [];
+
+        foreach ($others as $what => $other) {
+            try {
+                $this->driver()->resume($submitted, $other);
+                $this->fail("resume() accepted a request with {$what}.");
+            } catch (InvalidRequest) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
         $this->assertSame([], $this->events, 'resume() announced a submission.');
     }
 
@@ -344,10 +430,12 @@ abstract class DriverContractTestCase extends TestCase
     {
         // Every request is answered here and recorded, so it is seen even when the driver catches what follows.
         $saloon = MockClient::global(['*' => MockResponse::make()]);
+        $calls = $this->providerCalls();
 
         $call();
 
         $saloon->assertNothingSent();
+        $this->assertSame($calls, $this->providerCalls(), 'The provider was called.');
     }
 
     /**

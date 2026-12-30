@@ -17,6 +17,11 @@ use ElePHPant\ESignature\Testing\ESignatureFake;
 use ElePHPant\ESignature\Testing\Scenario;
 use ElePHPant\ESignature\Tests\Fixtures\FixtureDriver;
 use Illuminate\Contracts\Foundation\Application;
+use Saloon\Enums\Method;
+use Saloon\Http\Connector;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Request;
 
 /**
  * The fake, held to the same suite as a driver. Its validation is the one of the configured driver, here a stand-in
@@ -46,6 +51,31 @@ final class FakeDriverContractTest extends DriverContractTestCase
     public function test_the_suite_looks_for_the_token_of_the_connection(): void
     {
         $this->assertSame('contract-secret-token', $this->token());
+    }
+
+    public function test_the_suite_counts_the_requests_of_saloon(): void
+    {
+        MockClient::global(['*' => MockResponse::make()]);
+        $calls = $this->providerCalls();
+        $connector = new class extends Connector
+        {
+            public function resolveBaseUrl(): string
+            {
+                return 'https://api.example.com';
+            }
+        };
+
+        $connector->send(new class extends Request
+        {
+            protected Method $method = Method::GET;
+
+            public function resolveEndpoint(): string
+            {
+                return '/';
+            }
+        });
+
+        $this->assertSame($calls + 1, $this->providerCalls());
     }
 
     protected function driver(): Driver

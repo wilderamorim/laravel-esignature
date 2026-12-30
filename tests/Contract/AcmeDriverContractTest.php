@@ -29,6 +29,12 @@ final class AcmeDriverContractTest extends DriverContractTestCase
         return new AcmeDriver('acme', $this->api);
     }
 
+    // This driver does not use Saloon, so the suite has to be told when the provider was called.
+    protected function providerCalls(): int
+    {
+        return $this->api->calls;
+    }
+
     protected function request(): SignatureRequest
     {
         return SignatureRequest::make('Service agreement 2030-017')

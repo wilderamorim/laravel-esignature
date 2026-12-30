@@ -12,11 +12,15 @@ final class AcmeApi
     /** "refused", "limited" or "timeout": what happens to the next creation. */
     public ?string $failure = null;
 
+    /** How many calls were made, whatever they did. */
+    public int $calls = 0;
+
     /** @var array<string, string> the title of each document, by id */
     private array $documents = [];
 
     public function create(string $title): string
     {
+        $this->calls++;
         $failure = $this->failure;
         $this->failure = null;
 
@@ -33,6 +37,8 @@ final class AcmeApi
 
     public function title(string $id): ?string
     {
+        $this->calls++;
+
         return $this->documents[$id] ?? null;
     }
 
@@ -41,6 +47,8 @@ final class AcmeApi
      */
     public function search(string $title): array
     {
+        $this->calls++;
+
         return array_keys($this->documents, $title, true);
     }
 }

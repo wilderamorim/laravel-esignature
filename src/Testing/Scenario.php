@@ -12,7 +12,10 @@ enum Scenario: string
     /** submit() succeeds. */
     case SubmitSucceeds = 'submit_succeeds';
 
-    /** The provider refuses the submission and creates nothing: submit() raises ProviderRejected. */
+    /**
+     * The provider refuses the submission and creates nothing: submit() raises ProviderRejected. The reads that resume()
+     * makes afterwards are answered, and find nothing.
+     */
     case SubmitRejected = 'submit_rejected';
 
     /**
