@@ -30,6 +30,7 @@ That a rate limit refuses the request before doing anything is our reading of HT
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 
+Illuminate\Support\Facades\Storage::fake('local')->put('contracts/2030-017.pdf', '%PDF-1.7 contract');
 config()->set('esignature.connections.autentique.token', 'test-token');
 config()->set('esignature.connections.autentique.sandbox', true);
 MockClient::global([MockResponse::make(['message' => 'Too Many Attempts.'], 429, ['Retry-After' => '21'])]);
@@ -42,7 +43,7 @@ use ElePHPant\ESignature\Data\Signer;
 use ElePHPant\ESignature\Facades\ESignature;
 
 $request = SignatureRequest::make('Service agreement 2030-017')
-    ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
+    ->document(Document::fromDisk('local', 'contracts/2030-017.pdf'))
     ->signer(new Signer(name: 'Ann Doe', email: 'ann@example.com'));
 
 use ElePHPant\ESignature\Exceptions\ESignatureException;

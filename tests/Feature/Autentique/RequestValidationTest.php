@@ -88,6 +88,7 @@ test('an invalid request is refused, naming the field', function (SignatureReque
     'not a PDF' => [fn () => attempt([Document::fromContents('text %PDF-', 'contract.pdf')]), 'documents.0'],
     'too large' => [fn () => attempt([Document::fromContents('%PDF-'.str_repeat('a', 96), 'contract.pdf')]), 'documents.0'],
     'a line break in the file name' => [fn () => attempt([Document::fromContents('%PDF-', "a\r\nb.pdf")]), 'documents.0.name'],
+    'a file name ending in a line break' => [fn () => attempt([Document::fromContents('%PDF-', "a.pdf\n")]), 'documents.0.name'],
     'no file name' => [fn () => attempt([Document::fromContents('%PDF-', '')]), 'documents.0.name'],
     'blank title' => [fn () => attempt(title: '   '), 'title'],
     'no signer' => [fn () => attempt(signers: []), 'signers'],

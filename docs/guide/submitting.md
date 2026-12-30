@@ -16,6 +16,7 @@ Nothing is released yet. Autentique sends documents. `resume()` and `find()` are
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 
+Illuminate\Support\Facades\Storage::fake('local')->put('contracts/2030-017.pdf', '%PDF-1.7 contract');
 config()->set('esignature.connections.autentique.token', 'test-token');
 config()->set('esignature.connections.autentique.sandbox', true);
 MockClient::global([MockResponse::make(['data' => ['createDocument' => [
@@ -32,7 +33,7 @@ use ElePHPant\ESignature\Data\Signer;
 use ElePHPant\ESignature\Facades\ESignature;
 
 $request = SignatureRequest::make('Service agreement 2030-017')
-    ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
+    ->document(Document::fromDisk('local', 'contracts/2030-017.pdf'))
     ->signer(new Signer(name: 'Ann Doe', email: 'ann@example.com'));
 
 use ElePHPant\ESignature\Events\SubmissionRejected;
@@ -103,7 +104,7 @@ store false
 
 **Never call `submit()` again because of this exception.** You would create, and pay for, a second document. The package does not retry, and it cannot recognize the document by its file, because Autentique rewrites the PDF.
 
-For now, look for the document in the Autentique panel by its title. A title with an identifier of yours, such as a contract number, makes that easy. `resume()` will help with this check once the Autentique driver has it.
+For now, look for the document in the Autentique panel by its title. In the sandbox, first enable the display of test documents on the API keys page of the panel, which hides them otherwise. Autentique deletes them after a few days. A title with an identifier of yours, such as a contract number, makes that easy. `resume()` will help with this check once the Autentique driver has it.
 
 ## Sending once
 

@@ -70,6 +70,17 @@ test('empty texts are not sent', function (): void {
     ]);
 });
 
+test('the texts of a signer are trimmed, and a blank one is not sent', function (): void {
+    $request = SignatureRequest::make('Agreement')
+        ->signer(new Signer(name: ' Ann Doe ', email: '   ', phone: '  '))
+        ->signer(new Signer(email: " ann@example.com\n", phone: ' +5511900000000 '));
+
+    expect(variables($request)['signers'])->toBe([
+        ['name' => 'Ann Doe', 'action' => 'SIGN'],
+        ['email' => 'ann@example.com', 'phone' => '+5511900000000', 'action' => 'SIGN'],
+    ]);
+});
+
 test('an order makes the document sortable and sorts the signers', function (): void {
     $request = SignatureRequest::make('Agreement')
         ->signer(new Signer(email: 'third@example.com', order: 3))

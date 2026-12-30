@@ -48,7 +48,7 @@ final readonly class RequestValidator
             $contents = $document->contents();
 
             // Control characters would reach the headers of the upload.
-            if (preg_match('/^[^\x00-\x1F\x7F]+$/', $document->name()) !== 1) {
+            if (preg_match('/^[^\x00-\x1F\x7F]+$/D', $document->name()) !== 1) {
                 $errors['documents.0.name'][] = 'The file name is empty or has control characters.';
             }
 

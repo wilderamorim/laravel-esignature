@@ -61,9 +61,10 @@ final class PayloadBuilder
         $cpf = preg_replace('/\D/', '', (string) $signer->cpf);
 
         return $this->filled([
-            'name' => $signer->name,
-            'email' => $signer->email,
-            'phone' => $signer->phone,
+            // As the validation reads them: a blank one is absent.
+            'name' => trim((string) $signer->name),
+            'email' => trim((string) $signer->email),
+            'phone' => trim((string) $signer->phone),
             'action' => $this->action($signer->role),
             'configs' => $cpf === null || $cpf === '' ? null : ['cpf' => $cpf],
         ]);
