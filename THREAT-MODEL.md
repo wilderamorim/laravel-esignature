@@ -14,6 +14,7 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   name, file contents, signer names, emails, phones and CPF. Trusted for: nothing.
 - P3 The provider and the network path to it. Controls: status codes, headers and bodies of the answers. Trusted for:
   saying what it created, and nothing that reaches a message or a log.
+- P5 Anybody on the internet, who can post to the webhook route. Controls: headers and body. Trusted for: nothing.
 - P4 Application developer: chooses the configuration (token, sandbox flag, endpoint, limits), the listeners and any
   global Saloon middleware. Trusted for: everything in their own application.
 
@@ -22,6 +23,8 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
 - A2 Personal data of signers and the contents of documents.
 - A3 Signing links and file addresses, which work without authentication.
 - A4 Money and legal effect: a duplicated or unintended real document is billed and notifies real people.
+- A5 The body of a webhook: its top-level `url` is the address of the endpoint, with whatever secret path the
+  application registered, and its data holds CPF, birth date, email, IP address, geolocation and file addresses.
 
 ## Wanted
 - W1 A second document created for one submission. Where: S1. Why: it is billed and notifies the signers again.
@@ -30,6 +33,9 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
 - W3 A real document created when the sandbox was meant. Where: S3.
 - W4 The token, a secret, personal data or a signing link in an exception, a chained exception, an event, a serialized
   object or a dump. Where: S1, S2, S3.
+- W6 A forged or altered webhook accepted. Where: S5.
+- W7 The raw body of a webhook in a log, a queue payload, an exception, a dump or a fixture of the repository.
+  Where: S5.
 - W5 The token or a document sent to a host other than the configured HTTPS endpoint. Where: S1, S3.
 
 ## Not wanted
@@ -37,8 +43,10 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   Saloon middleware that sees headers and bodies. Reason: trusted principal. Source: security guide.
 - N2 `var_export()`, `json_encode()` and reflection over objects that hold public data. Reason: documented limit.
   Source: `docs/guide/limitations.md`.
-- N3 Serialized queue payloads holding the personal data of a `SignatureRequest` or `Signer`. Reason: documented
-  limit. Source: `docs/guide/limitations.md`.
+- N3 Serialized queue payloads holding the personal data of a `SignatureRequest`, a `Signer` or a webhook event with a
+  signer or a request. Reason: documented limit. Source: `docs/guide/limitations.md`.
+- N4 The public `raw` of an event, or the request itself, read by a logger, an error page or a monitoring tool of the
+  application. Reason: trusted principal. Source: `docs/guide/webhooks.md`.
 
 ## Validation
 - V1 A finding names the input, the principal that controls it and the path to the harmful operation.
@@ -91,6 +99,26 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   - I4 A request is not reported as completed from missing counters. Enforced: `ResponseMapper` `status`.
   - I5 A list that cannot be read is not an empty list. Enforced: `Client` `search`.
 - sinks: the HTTP request to the file address, the returned file, the candidates
+
+### S5 Webhooks
+- paths: `routes/webhooks.php`, `src/Http/WebhookController.php`, `src/Drivers/*/WebhookHandler.php`, `src/Drivers/*/ResponseMapper.php`, `src/Events/**`
+- reached by: P5, P1, P3
+- input: the headers and the raw body of the request
+- invariants:
+  - I1 Nothing of the body is read before an HMAC-SHA256 of the raw bytes matches a secret, compared with
+    `hash_equals`. Enforced: `WebhookHandler` `verify`.
+  - I2 An empty or blank secret never verifies, and with no secret every webhook is refused. Enforced:
+    `WebhookHandler` `verify`.
+  - I3 `raw` leaves out the `url` of the body, is not serialized and is masked in dumps. Enforced: `WebhookHandler`
+    `events`, `BaseProviderEvent` `__serialize`, `DumpCasters`.
+  - I4 No exception message carries a part of the request. Enforced: `WebhookHandler` `verify`.
+  - I5 No file address or signing link is taken from a webhook into a signer or used for a download. Enforced:
+    `ResponseMapper` `webhookSigner`, `AutentiqueDriver` `download`.
+  - I6 The route serves only configured connections whose driver receives webhooks. Enforced: `WebhookController`.
+- sinks: the events given to the listeners of the application
+- accepted: there is no signed timestamp, so a captured webhook verifies for ever and can be sent again. The package
+  does not deduplicate or reorder: the application stores `dedupKey` and confirms with `find()`
+  (`docs/guide/webhooks.md`). The route has no rate limit unless `webhooks.middleware` adds one.
 
 ## Global invariants
 - G1 No dump shows the token or the webhook secrets. Enforced: `SensitiveParameterValue` in `AutentiqueDriver` and
