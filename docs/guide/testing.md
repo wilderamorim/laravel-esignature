@@ -78,7 +78,7 @@ The same methods work through the facade, as in `ESignature::assertNothingSubmit
 
 ## Follow a request
 
-`find()` returns what was submitted, as pending, with one state per signer. A signer reached by link gets a made-up address under `https://example.test/`. Use `markSigned()` and `markDeclined()` to move the request on. Without a signer id, `markSigned()` signs for everyone who has not answered.
+`find()` returns what was submitted, as pending, with one state per signer. A signer reached by link gets a made-up address under `https://example.test/`. A signer by WhatsApp or SMS comes without email and without link, and the fake sends no message and simulates no delivery. Use `markSigned()` and `markDeclined()` to move the request on. Without a signer id, `markSigned()` signs for everyone who has not answered.
 
 ```php
 use ElePHPant\ESignature\Enums\Artifact;

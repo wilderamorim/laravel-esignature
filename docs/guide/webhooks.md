@@ -66,7 +66,7 @@ Every one has `connection`, `dedupKey`, `providerType`, `reference`, `occurredAt
 
 `trust` says how far the content can be believed. Every webhook of Autentique is `Trust::Payload`: the whole body is covered by the signature.
 
-The signature of the owner of the account, which has no role, is answered with 200 and dispatches nothing. A signer event never has `signingUrl`, and a signer by link may come without name and email: match it by `signer->id`.
+The signature of the owner of the account, which has no role, is answered with 200 and dispatches nothing. A signer event never has `signingUrl`, and a signer by link, WhatsApp or SMS may come without name and email: match it by `signer->id`. The name and the email come only from the user account of the signer, so they may differ from what you sent. A webhook of a signer by phone has not been observed.
 
 ## Read a webhook
 

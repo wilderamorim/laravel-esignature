@@ -203,25 +203,23 @@ final class FakeDriver implements Driver
 
     /**
      * The documents that may be the one of a submission without answer: same title, made after it started, with the
-     * same number of signers, the same emails and the same names among the ones that sign by link.
+     * same number of signers, the same emails and, among the ones without an email, the same names by channel.
      *
      * @return list<RequestReference>
      */
     private function candidates(Submission $submission, SignatureRequest $request): array
     {
         $earliest = $submission->startedAt->getTimestamp() - self::RECONCILE_SKEW;
-        $emails = $this->normalized(array_map(static fn (Signer $signer): ?string => $signer->email, $request->signers));
-        $links = $this->names(array_values(array_filter($request->signers, $this->fake->signsByLink(...))));
+        $emails = $this->normalized(array_map(fn (Signer $signer): ?string => $this->fake->signsByPhone($signer) ? null : $signer->email, $request->signers));
+        $named = $this->identities($request->signers, $request->signers);
         $candidates = [];
 
         foreach ($this->fake->documentsOf($this->connection) as $document) {
-            $byLink = array_values(array_filter($document->signers, static fn (SignerState $state): bool => $state->signingUrl !== null));
-
             if ($document->title === $submission->title
                 && $document->createdAt?->getTimestamp() >= $earliest
                 && $document->signerCount === count($request->signers)
                 && $this->normalized(array_map(static fn (SignerState $state): ?string => $state->email, $document->signers)) === $emails
-                && $this->names($byLink) === $links) {
+                && $this->identities($document->signers, $this->fake->requestOf($document->reference)->signers) === $named) {
                 $candidates[] = $document->reference;
             }
         }
@@ -230,15 +228,32 @@ final class FakeDriver implements Driver
     }
 
     /**
-     * @param  list<Signer|SignerState>  $signers
+     * The signers without an email, which are compared by name: the ones by link, and the ones by WhatsApp or SMS
+     * together with their channel.
+     *
+     * @param  list<Signer|SignerState>  $named  whose names are read, in the order of $sent
+     * @param  list<Signer>  $sent  which say how each one is reached
      * @return list<string>
      */
-    private function names(array $signers): array
+    private function identities(array $named, array $sent): array
     {
-        $names = array_map(static fn (Signer|SignerState $signer): string => (string) $signer->name, $signers);
-        sort($names);
+        $identities = [];
 
-        return $names;
+        foreach ($sent as $position => $signer) {
+            $by = match (true) {
+                $this->fake->signsByPhone($signer) => $signer->channel?->value,
+                $this->fake->signsByLink($signer) => 'link',
+                default => null,
+            };
+
+            if ($by !== null) {
+                $identities[] = $by.':'.trim((string) $named[$position]->name);
+            }
+        }
+
+        sort($identities);
+
+        return $identities;
     }
 
     /**

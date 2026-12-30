@@ -25,12 +25,16 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
 - A4 Money and legal effect: a duplicated or unintended real document is billed and notifies real people.
 - A5 The body of a webhook: its top-level `url` is the address of the endpoint, with whatever secret path the
   application registered, and its data holds CPF, birth date, email, IP address, geolocation and file addresses.
+- A6 A phone number as the destination of a real message: with WhatsApp or SMS the provider writes to whatever number
+  the request carries, in the sandbox too.
 
 ## Wanted
 - W1 A second document created for one submission. Where: S1. Why: it is billed and notifies the signers again.
 - W2 An outcome that may have created a document reported as a refusal. Where: S1, S2. Why: the application then
   submits again.
 - W3 A real document created when the sandbox was meant. Where: S3.
+- W8 A message by WhatsApp or SMS that the request did not ask for: a channel the package picked, or another number.
+  Where: S3.
 - W4 The token, a secret, personal data or a signing link in an exception, a chained exception, an event, a serialized
   object or a dump. Where: S1, S2, S3.
 - W6 A forged or altered webhook accepted. Where: S5.
@@ -45,6 +49,9 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   Source: `docs/guide/limitations.md`.
 - N3 Serialized queue payloads holding the personal data of a `SignatureRequest`, a `Signer` or a webhook event with a
   signer or a request. Reason: documented limit. Source: `docs/guide/limitations.md`.
+- N5 A number typed by a user of the application gets an unwanted message and may spend credit of the account. The
+  package checks the shape of the number only: limiting and authorizing who may send, how often and to which numbers
+  belongs to the application. Reason: trusted principal. Source: `docs/guide/autentique.md`.
 - N4 The public `raw` of an event, or the request itself, read by a logger, an error page or a monitoring tool of the
   application. Reason: trusted principal. Source: `docs/guide/webhooks.md`.
 
@@ -83,6 +90,8 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   - I2 `sandbox` is sent with every creation. Enforced: `PayloadBuilder` `variables`.
   - I3 The endpoint is HTTPS. Enforced: `AutentiqueDriver` `connector`.
   - I4 A file name with control characters is refused. Enforced: `RequestValidator` `validate`.
+  - I5 A message by phone is asked for only when the signer names WhatsApp or SMS, to an E.164 number. Enforced:
+    `RequestValidator` `signerErrors`, `PayloadBuilder` `deliveryMethod`.
 - sinks: the multipart body and its headers
 
 ### S4 Reading, download and resume

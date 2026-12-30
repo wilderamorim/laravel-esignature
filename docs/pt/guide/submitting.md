@@ -153,7 +153,7 @@ sent
 {"completed":true,"remoteId":"document-7"}
 ```
 
-Sem id remoto, o `resume()` sempre lança `UnknownOutcome`. Os `candidates` são os documentos com exatamente aquele título, criados não antes da submissão (com tolerância de `reconcile_skew` segundos) e com os mesmos signatários: os e-mails, e os nomes de quem assina por link. Pode vir nenhum, um ou vários. Nenhum deles é prova, porque o mesmo título e os mesmos signatários podem ser de outro arquivo.
+Sem id remoto, o `resume()` sempre lança `UnknownOutcome`. Os `candidates` são os documentos com exatamente aquele título, criados não antes da submissão (com tolerância de `reconcile_skew` segundos) e com os mesmos signatários: os e-mails, os nomes de quem assina por link e, no [WhatsApp e SMS](./autentique#whatsapp-e-sms), o canal e o nome. Pode vir nenhum, um ou vários. Nenhum deles é prova, porque o mesmo título e os mesmos signatários podem ser de outro arquivo.
 
 Com o `withRemoteId()`, o `resume()` consulta aquele id no provedor, confere que o título é o seu e devolve a submissão concluída. Ele dispara o `SubmissionStepCompleted` se a submissão não estava concluída. Um id que o provedor não conhece lança `RequestNotFound`, e um de outro título lança `InvalidRequest`.
 

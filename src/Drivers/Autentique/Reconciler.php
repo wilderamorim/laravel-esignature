@@ -45,9 +45,16 @@ final class Reconciler
         return $candidates;
     }
 
-    /** A signer by link is known by its name, and any other by its email. The provider gives a link signer no email. */
+    /**
+     * A signer by WhatsApp or SMS is known by its channel and name, one by link by its name, and any other by its email.
+     * The provider gives no email to the first two, and no phone back.
+     */
     private function sent(Signer $signer): string
     {
+        if ($signer->channel === DeliveryChannel::WhatsApp || $signer->channel === DeliveryChannel::Sms) {
+            return $this->byPhone($signer->channel, (string) $signer->name);
+        }
+
         $email = trim((string) $signer->email);
         $byLink = $signer->channel === DeliveryChannel::Link || ($signer->channel === null && $email === '');
 
@@ -68,21 +75,46 @@ final class Reconciler
         foreach (is_array($document['signatures'] ?? null) ? $document['signatures'] : [] as $signature) {
             // Without an action it is the owner of the account, which is not a signer.
             if (is_array($signature) && isset($signature['action'])) {
-                $email = $this->text($signature['email'] ?? null);
-                $user = is_array($signature['user'] ?? null) ? $signature['user'] : [];
-
-                $identities[] = $email !== ''
-                    ? $this->byEmail($email)
-                    : $this->byLink($this->text($signature['name'] ?? null) ?: $this->text($user['name'] ?? null));
+                $identities[] = $this->identity($signature);
             }
         }
 
         return $identities;
     }
 
+    /**
+     * The delivery method is read before the email, which a signer by phone may get from a user account. So does the
+     * name: only the one of the signature is what was sent.
+     *
+     * @param  array<mixed>  $signature
+     */
+    private function identity(array $signature): string
+    {
+        $channel = match ($signature['delivery_method'] ?? null) {
+            'DELIVERY_METHOD_WHATSAPP' => DeliveryChannel::WhatsApp,
+            'DELIVERY_METHOD_SMS' => DeliveryChannel::Sms,
+            default => null,
+        };
+        $name = $this->text($signature['name'] ?? null);
+
+        if ($channel !== null) {
+            return $this->byPhone($channel, $name);
+        }
+
+        $email = $this->text($signature['email'] ?? null);
+        $user = is_array($signature['user'] ?? null) ? $signature['user'] : [];
+
+        return $email !== '' ? $this->byEmail($email) : $this->byLink($name ?: $this->text($user['name'] ?? null));
+    }
+
     private function text(mixed $value): string
     {
         return is_string($value) ? $value : '';
+    }
+
+    private function byPhone(DeliveryChannel $channel, string $name): string
+    {
+        return $channel->value.':'.trim($name);
     }
 
     private function byLink(string $name): string

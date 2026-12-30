@@ -152,7 +152,7 @@ try {
 | `DeliveryChannel::Sms` | `sms` |
 | `DeliveryChannel::Link` | `link` |
 
-Um caso estar nesta lista não significa que todo driver o aceite. WhatsApp e SMS não foram testados, então o driver da Autentique os recusa.
+Um caso estar nesta lista não significa que todo driver o aceite. O driver da Autentique aceita os quatro, com regras próprias para [WhatsApp e SMS](./autentique#whatsapp-e-sms).
 
 ## Dado pessoal
 

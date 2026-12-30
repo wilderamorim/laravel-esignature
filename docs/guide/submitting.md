@@ -153,7 +153,7 @@ sent
 {"completed":true,"remoteId":"document-7"}
 ```
 
-Without a remote id, `resume()` always raises `UnknownOutcome`. The `candidates` are the documents with exactly that title, created no earlier than the submission (with a tolerance of `reconcile_skew` seconds) and with the same signers: the emails, and the names of the signers by link. They may be none, one or several. None of them is proof, because the same title and signers can belong to another file.
+Without a remote id, `resume()` always raises `UnknownOutcome`. The `candidates` are the documents with exactly that title, created no earlier than the submission (with a tolerance of `reconcile_skew` seconds) and with the same signers: the emails, the names of the signers by link and, for [WhatsApp and SMS](./autentique#whatsapp-and-sms), the channel and the name. They may be none, one or several. None of them is proof, because the same title and signers can belong to another file.
 
 With `withRemoteId()`, `resume()` asks the provider for that id, checks that its title is yours and returns the completed submission. It dispatches `SubmissionStepCompleted` if the submission was not completed. An id the provider does not know raises `RequestNotFound`, and one of another title raises `InvalidRequest`.
 

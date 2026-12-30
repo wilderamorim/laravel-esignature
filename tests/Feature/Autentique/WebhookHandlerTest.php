@@ -206,6 +206,18 @@ test('a signer by link may come without a user', function (): void {
         ->and($event->signer->email)->toBeNull();
 });
 
+// Synthetic, in the inferred shape: a webhook of a signer by phone was not observed.
+test('a signer by phone without a user is known by its id', function (): void {
+    $signature = Webhooks::signature(['public_id' => 'signer-by-phone', 'user' => null]);
+    $event = webhookEvent(Webhooks::request(Webhooks::payload('signature.viewed', $signature)));
+
+    assert($event instanceof SignerViewed);
+
+    expect($event->signer->id)->toBe('signer-by-phone')
+        ->and($event->signer->name)->toBeNull()
+        ->and($event->signer->email)->toBeNull();
+});
+
 test('a signature of the owner of the account is confirmed and dispatches nothing', function (string $type): void {
     $result = handleWebhookRequest(Webhooks::request(Webhooks::payload($type, Webhooks::signature(['action' => null]))));
 

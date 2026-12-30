@@ -24,7 +24,7 @@ final class GetDocument extends Request implements HasBody
         signatures_count signed_count rejected_count
         files { original signed }
         signatures {
-          public_id name email action { name } link { short_link } user { name email }
+          public_id name email delivery_method action { name } link { short_link } user { name email }
           viewed { created_at } signed { created_at } rejected { created_at reason }
         }
         GRAPHQL;

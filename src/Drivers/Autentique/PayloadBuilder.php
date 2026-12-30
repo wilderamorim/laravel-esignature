@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Signer;
+use ElePHPant\ESignature\Enums\DeliveryChannel;
 use ElePHPant\ESignature\Enums\Role;
 
 /**
@@ -65,9 +66,20 @@ final class PayloadBuilder
             'name' => trim((string) $signer->name),
             'email' => trim((string) $signer->email),
             'phone' => trim((string) $signer->phone),
+            'delivery_method' => $this->deliveryMethod($signer->channel),
             'action' => $this->action($signer->role),
             'configs' => $cpf === null || $cpf === '' ? null : ['cpf' => $cpf],
         ]);
+    }
+
+    /** Email is the default of the provider and a signer by link has none, so neither is sent. */
+    private function deliveryMethod(?DeliveryChannel $channel): ?string
+    {
+        return match ($channel) {
+            DeliveryChannel::WhatsApp => 'DELIVERY_METHOD_WHATSAPP',
+            DeliveryChannel::Sms => 'DELIVERY_METHOD_SMS',
+            default => null,
+        };
     }
 
     private function action(Role $role): string

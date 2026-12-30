@@ -81,6 +81,23 @@ test('the texts of a signer are trimmed, and a blank one is not sent', function 
     ]);
 });
 
+test('only a signer by phone has a delivery method', function (): void {
+    $request = SignatureRequest::make('Agreement')
+        ->signer(new Signer(name: 'Ann Doe', phone: ' +5511900000000 ', channel: DeliveryChannel::WhatsApp))
+        ->signer(new Signer(phone: '+5511900000001', channel: DeliveryChannel::Sms))
+        ->signer(new Signer(email: 'bob@example.com', phone: '+5511900000002', channel: DeliveryChannel::Email))
+        ->signer(new Signer(email: 'carol@example.com'))
+        ->signer(new Signer(name: 'Dan Poe', channel: DeliveryChannel::Link));
+
+    expect(variables($request)['signers'])->toBe([
+        ['name' => 'Ann Doe', 'phone' => '+5511900000000', 'delivery_method' => 'DELIVERY_METHOD_WHATSAPP', 'action' => 'SIGN'],
+        ['phone' => '+5511900000001', 'delivery_method' => 'DELIVERY_METHOD_SMS', 'action' => 'SIGN'],
+        ['email' => 'bob@example.com', 'phone' => '+5511900000002', 'action' => 'SIGN'],
+        ['email' => 'carol@example.com', 'action' => 'SIGN'],
+        ['name' => 'Dan Poe', 'action' => 'SIGN'],
+    ]);
+});
+
 test('an order makes the document sortable and sorts the signers', function (): void {
     $request = SignatureRequest::make('Agreement')
         ->signer(new Signer(email: 'third@example.com', order: 3))

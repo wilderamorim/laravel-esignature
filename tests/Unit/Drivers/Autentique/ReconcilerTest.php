@@ -43,6 +43,19 @@ function byLink(?string $name, ?string $accountEmail = null): array
     ];
 }
 
+/** @return array<string, mixed> a signature of a signer by phone, with the user account it may have */
+function byPhone(string $method, ?string $name = null, ?string $accountName = null, ?string $accountEmail = null, ?string $email = null): array
+{
+    return [
+        'name' => $name,
+        'email' => $email,
+        'delivery_method' => "DELIVERY_METHOD_{$method}",
+        'action' => ['name' => 'SIGN'],
+        'link' => null,
+        'user' => $accountName === null && $accountEmail === null ? null : ['name' => $accountName, 'email' => $accountEmail],
+    ];
+}
+
 /** @param ?list<mixed> $signatures */
 function listedAs(
     ?array $signatures = null,
@@ -164,4 +177,39 @@ test('a document without a list of signatures has no signer', function (): void 
     $document = new RemoteRequest(new RequestReference('autentique', 'document-1'), 'Contract', Status::Unknown, null, 0, 0, 0, [], new DateTimeImmutable('2030-01-02T06:04:06Z'), null);
 
     expect(candidatesOf([$document]))->toBe([]);
+});
+
+test('a signer by phone is known by its channel and the name that was sent', function (Signer $signer, array $signature, bool $matches): void {
+    /** @var array<string, mixed> $signature */
+    expect(candidatesOf([listedAs([$signature])], contractRequest($signer)) !== [])->toBe($matches);
+})->with(function (): iterable {
+    $phone = '+5511900000000';
+    $ann = new Signer(name: ' Ann Doe ', phone: $phone, channel: DeliveryChannel::WhatsApp);
+    $nameless = new Signer(phone: $phone, channel: DeliveryChannel::Sms);
+
+    yield 'WhatsApp with a name' => [$ann, byPhone('WHATSAPP', 'Ann Doe'), true];
+    yield 'SMS without a name' => [$nameless, byPhone('SMS'), true];
+    yield 'user and email filled in' => [$ann, byPhone('WHATSAPP', 'Ann Doe', 'Ann Account', 'ann@example.com', 'ann@example.com'), true];
+    yield 'no name sent, one in the account' => [$nameless, byPhone('SMS', null, 'Ann Account', 'ann@example.com'), true];
+    yield 'the name only in the account' => [$ann, byPhone('WHATSAPP', null, 'Ann Doe'), false];
+    yield 'another name' => [$ann, byPhone('WHATSAPP', 'Bob Roe'), false];
+    yield 'SMS where WhatsApp was sent' => [$ann, byPhone('SMS', 'Ann Doe'), false];
+    yield 'WhatsApp where SMS was sent' => [$nameless, byPhone('WHATSAPP'), false];
+    yield 'a link where a phone was sent' => [$ann, byLink('Ann Doe'), false];
+    yield 'a phone where a link was sent' => [new Signer(name: 'Ann Doe'), byPhone('WHATSAPP', 'Ann Doe'), false];
+    yield 'an email where a phone was sent' => [$ann, byEmail('ann@example.com', 'Ann Doe'), false];
+});
+
+test('signers by phone, email and link are told apart in one document', function (): void {
+    $request = contractRequest(
+        new Signer(name: 'Ann Doe', phone: '+5511900000000', channel: DeliveryChannel::WhatsApp),
+        new Signer(phone: '+5511900000001', channel: DeliveryChannel::Sms),
+        new Signer(email: 'bob@example.com'),
+        new Signer(name: 'Carol Poe', channel: DeliveryChannel::Link),
+    );
+    $listed = [byLink('Carol Poe'), byEmail('bob@example.com'), byPhone('SMS'), byPhone('WHATSAPP', 'Ann Doe')];
+    $swapped = [byLink('Carol Poe'), byEmail('bob@example.com'), byPhone('WHATSAPP'), byPhone('SMS', 'Ann Doe')];
+
+    expect(candidatesOf([listedAs($listed)], $request))->toBe(['document-1'])
+        ->and(candidatesOf([listedAs($swapped)], $request))->toBe([]);
 });
