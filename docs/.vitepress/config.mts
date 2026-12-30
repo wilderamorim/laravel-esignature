@@ -14,26 +14,30 @@ const structuredData: Record<string, string> = JSON.parse(
 
 function sidebar(
   prefix: string,
-  using: string,
-  requests: string,
-  project: string,
-  configuration: string,
-  testing: string,
-  customDriver: string,
-  about: string,
-  limitations: string,
+  text: Record<
+    | 'start' | 'gettingStarted' | 'choosing' | 'using' | 'requests' | 'submitting' | 'errors' | 'providers'
+    | 'project' | 'configuration' | 'testing' | 'customDriver' | 'about' | 'limitations',
+    string
+  >,
 ): DefaultTheme.SidebarItem[] {
+  const page = (label: string, name: string) => ({ text: label, link: `${prefix}/guide/${name}` })
+
   return [
-    { text: using, items: [{ text: requests, link: `${prefix}/guide/requests` }] },
+    { text: text.start, items: [page(text.gettingStarted, 'getting-started'), page(text.choosing, 'choosing-a-provider')] },
     {
-      text: project,
+      text: text.using,
+      items: [page(text.requests, 'requests'), page(text.submitting, 'submitting'), page(text.errors, 'errors')],
+    },
+    { text: text.providers, items: [page('Autentique', 'autentique')] },
+    {
+      text: text.project,
       items: [
-        { text: configuration, link: `${prefix}/guide/configuration` },
-        { text: testing, link: `${prefix}/guide/testing` },
-        { text: customDriver, link: `${prefix}/guide/custom-driver` },
+        page(text.configuration, 'configuration'),
+        page(text.testing, 'testing'),
+        page(text.customDriver, 'custom-driver'),
       ],
     },
-    { text: about, items: [{ text: limitations, link: `${prefix}/guide/limitations` }] },
+    { text: text.about, items: [page(text.limitations, 'limitations')] },
   ]
 }
 
@@ -119,8 +123,13 @@ export default defineConfig({
       lang: 'en-US',
       description: 'A unified electronic signature API for Laravel.',
       themeConfig: {
-        nav: [{ text: 'Guide', link: '/guide/requests' }],
-        sidebar: sidebar('', 'Using the package', 'Requests', 'In your project', 'Configuration', 'Testing', 'Custom drivers', 'Good to know', 'Limitations'),
+        nav: [{ text: 'Guide', link: '/guide/getting-started' }],
+        sidebar: sidebar('', {
+          start: 'Start here', gettingStarted: 'Getting started', choosing: 'Choosing a provider',
+          using: 'Using the package', requests: 'Requests', submitting: 'Submitting', errors: 'Errors',
+          providers: 'Providers', project: 'In your project', configuration: 'Configuration', testing: 'Testing',
+          customDriver: 'Custom drivers', about: 'Good to know', limitations: 'Limitations',
+        }),
         socialLinks: [{ icon: 'github', link: repository, ariaLabel: 'GitHub repository' }],
         editLink: { pattern: `${repository}/edit/main/docs/:path`, text: 'Edit this page' },
         footer: { message: 'MIT License.', copyright: 'Wilder Amorim' },
@@ -138,8 +147,13 @@ export default defineConfig({
       link: '/pt/',
       description: 'Uma API única de assinatura eletrônica para Laravel.',
       themeConfig: {
-        nav: [{ text: 'Guia', link: '/pt/guide/requests' }],
-        sidebar: sidebar('/pt', 'Usando o pacote', 'Pedidos', 'No seu projeto', 'Configuração', 'Testes', 'Drivers próprios', 'Vale saber', 'Limitações'),
+        nav: [{ text: 'Guia', link: '/pt/guide/getting-started' }],
+        sidebar: sidebar('/pt', {
+          start: 'Comece aqui', gettingStarted: 'Primeiros passos', choosing: 'Escolher um provedor',
+          using: 'Usando o pacote', requests: 'Pedidos', submitting: 'Envio', errors: 'Erros',
+          providers: 'Provedores', project: 'No seu projeto', configuration: 'Configuração', testing: 'Testes',
+          customDriver: 'Drivers próprios', about: 'Vale saber', limitations: 'Limitações',
+        }),
         socialLinks: [{ icon: 'github', link: repository, ariaLabel: 'Repositório no GitHub' }],
         editLink: { pattern: `${repository}/edit/main/docs/:path`, text: 'Editar esta página' },
         footer: { message: 'Licença MIT.', copyright: 'Wilder Amorim' },

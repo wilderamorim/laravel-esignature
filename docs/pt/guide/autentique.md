@@ -1,0 +1,97 @@
+---
+description: "O driver Autentique do Laravel eSignature: token, sandbox, regras de validação, opções, limites e dado pessoal."
+---
+
+# Autentique
+
+O driver da [Autentique](https://www.autentique.com.br), que cria e envia o documento numa única chamada à API GraphQL dela.
+
+::: warning Em desenvolvimento
+Nada foi publicado ainda. O driver valida e envia. `resume()`, `find()` e `download()` lançam `UnsupportedFeature`, e ainda não há webhooks.
+:::
+
+## Opções
+
+| Chave | Significado |
+|---|---|
+| `driver` | `autentique` |
+| `token` | O token de API da sua conta. Conferido na primeira requisição |
+| `sandbox` | Obrigatório, `true` ou `false`. Não há padrão |
+| `endpoint` | O endereço da API. Precisa ser `https` |
+| `timeout`, `connect_timeout` | Segundos. 60 e 10 |
+| `max_file_bytes` | O maior arquivo aceito. 5 MB, o limite visto no plano gratuito; aumente se o seu plano aceitar mais |
+
+O `validate()` não precisa de token, então [o fake](./testing) aplica essas regras nos seus testes.
+
+## Regras da validação local
+
+O `validate()` e o `submit()` conferem antes de qualquer envio:
+
+- exatamente um documento, um PDF, dentro de `max_file_bytes`, com nome de arquivo;
+- um título e ao menos um signatário;
+- nenhum `+` no nome da caixa do e-mail, que a Autentique recusa;
+- sem canal, quem tem e-mail é convidado por e-mail, e quem só tem nome recebe um link. Telefone sem e-mail é recusado;
+- `DeliveryChannel::Email` exige e-mail. `DeliveryChannel::Link` exige nome e não aceita e-mail nem telefone;
+- WhatsApp e SMS são recusados, porque não foram testados;
+- `order` em todos os signatários, cada um diferente, ou em nenhum;
+- prazo no futuro;
+- `stopOnRejected: true` só com `refusable: true`.
+
+## Ordem e opções
+
+<!-- php
+config()->set('esignature.connections.autentique.sandbox', true);
+-->
+
+```php
+use ElePHPant\ESignature\Data\Document;
+use ElePHPant\ESignature\Data\SignatureRequest;
+use ElePHPant\ESignature\Facades\ESignature;
+
+use ElePHPant\ESignature\Data\Signer;
+use ElePHPant\ESignature\Drivers\Autentique\AutentiqueOptions;
+use ElePHPant\ESignature\Enums\DeliveryChannel;
+use ElePHPant\ESignature\Exceptions\UnsupportedFeature;
+
+$sequential = SignatureRequest::make('Service agreement 2030-017')
+    ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
+    ->signer(new Signer(email: 'ann@example.com', order: 1))
+    ->signer(new Signer(name: 'Bob Roe', channel: DeliveryChannel::Link, order: 2))
+    ->options(new AutentiqueOptions(refusable: true, stopOnRejected: false));
+
+ESignature::validate($sequential);
+echo 'valid', PHP_EOL;
+
+try {
+    ESignature::validate($sequential->signer(new Signer(phone: '+5511900000000', channel: DeliveryChannel::WhatsApp, order: 3)));
+} catch (UnsupportedFeature $exception) {
+    echo $exception->feature;
+}
+```
+
+```text
+valid
+channel:whatsapp
+```
+
+O `AutentiqueOptions` tem `refusable`, `stopOnRejected` e `folderId`. Um `null` mantém o padrão da Autentique, e o padrão dela é parar o documento numa recusa.
+
+O `order` torna o documento sequencial. No sandbox, em 29/12/2026, só o primeiro signatário de um documento sequencial recebeu o convite.
+
+O `expiresAt()` vai como prazo, em UTC. A Autentique aceita, mas se ele impede alguém de assinar depois não foi verificado.
+
+O `cpf` vai junto do signatário, só os dígitos. Se a Autentique passa a exigir aquele CPF para assinar não foi verificado. Não conte com ele como prova de identidade.
+
+## O que o provedor recebe
+
+O título, a mensagem, o prazo, o arquivo e, de cada signatário, o nome, o e-mail, o telefone, o papel e o CPF que você informar. São dados pessoais: confira a sua base para enviá-los.
+
+## Visto no sandbox
+
+Conferido em 29/12/2026:
+
+- o sandbox envia e-mail de verdade;
+- a Autentique reescreve o PDF, então o arquivo armazenado é diferente do seu;
+- o dono da conta aparece como uma assinatura a mais, sem papel. O driver a deixa de fora;
+- se o dono também é signatário, há uma única assinatura e ele não recebe o e-mail do convite;
+- a API permite um número limitado de requisições por minuto (60 na conta testada) e responde HTTP 429 com `Retry-After`.

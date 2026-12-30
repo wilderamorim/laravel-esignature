@@ -1,0 +1,74 @@
+---
+description: Cada exceção do Laravel eSignature, quando ela é lançada e se é seguro enviar o documento de novo.
+---
+
+# Erros
+
+Toda exceção do pacote estende `ESignatureException`, que tem o público `connection`.
+
+| Exceção | Quando | Dados públicos | Enviar de novo? |
+|---|---|---|---|
+| `InvalidConfiguration` | Conexão, driver, token, `sandbox` ou outra opção ausente ou inválida | | Depois de corrigir |
+| `InvalidRequest` | A validação local ou o provedor recusou os dados | `errors` | Depois de corrigir os dados |
+| `UnsupportedFeature` | O driver não faz o que foi pedido | `feature` | Com outro pedido |
+| `ProviderRejected` | O provedor recusou e nada foi criado | `httpStatus`, `codes` | Não |
+| `PlanOrPermission` | O token, o plano ou os créditos não permitem | `codes` | Depois de ajustar a conta |
+| `RateLimited` | Requisições demais | `retryAfter`, em segundos | Sim, depois |
+| `UnknownOutcome` | O documento pode ou não ter sido criado | `submission`, `candidates` | **Nunca com `submit()`** |
+| `ProviderUnavailable` | Uma leitura falhou | `httpStatus` | Sim |
+| `RequestNotFound` | O provedor não conhece o id | `reference` | Não |
+| `ArtifactNotAvailable` | O arquivo ainda não está disponível | `artifact` | Sim, depois |
+| `InvalidWebhook` | Um webhook não pôde ser conferido | | O provedor repete |
+
+`ProviderUnavailable`, `RequestNotFound`, `ArtifactNotAvailable` e `InvalidWebhook` são de consulta, download e webhooks, que o driver da Autentique ainda não tem.
+
+Que o limite de requisições recusa antes de fazer qualquer coisa é a nossa leitura do HTTP 429. Não foi possível verificar com uma criação.
+
+## Tratar
+
+<!-- php
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+
+config()->set('esignature.connections.autentique.token', 'test-token');
+config()->set('esignature.connections.autentique.sandbox', true);
+MockClient::global([MockResponse::make(['message' => 'Too Many Attempts.'], 429, ['Retry-After' => '21'])]);
+-->
+
+```php
+use ElePHPant\ESignature\Data\Document;
+use ElePHPant\ESignature\Data\SignatureRequest;
+use ElePHPant\ESignature\Data\Signer;
+use ElePHPant\ESignature\Facades\ESignature;
+
+$request = SignatureRequest::make('Service agreement 2030-017')
+    ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
+    ->signer(new Signer(name: 'Ann Doe', email: 'ann@example.com'));
+
+use ElePHPant\ESignature\Exceptions\ESignatureException;
+use ElePHPant\ESignature\Exceptions\InvalidRequest;
+use ElePHPant\ESignature\Exceptions\RateLimited;
+use ElePHPant\ESignature\Exceptions\UnknownOutcome;
+
+try {
+    ESignature::submit($request);
+} catch (UnknownOutcome $exception) {
+    echo 'check before sending again';
+} catch (RateLimited $exception) {
+    echo "try again in {$exception->retryAfter} seconds";
+} catch (InvalidRequest $exception) {
+    echo json_encode($exception->errors);
+} catch (ESignatureException $exception) {
+    echo $exception->getMessage();
+}
+```
+
+```text
+try again in 21 seconds
+```
+
+## O que uma exceção nunca leva
+
+Nenhuma exceção do cliente HTTP vai anexada, nem como `previous`, e nenhuma mensagem tem o token, um endereço ou o corpo de uma resposta. Para depurar, reproduza a chamada no sandbox.
+
+`codes` e `errors` guardam só o que tem cara de código, como `unavailable_credits` ou `format_is_invalid`. Os outros textos do provedor ficam de fora porque podem repetir os dados que você enviou.

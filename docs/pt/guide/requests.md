@@ -7,7 +7,7 @@ description: Monte um pedido de assinatura no Laravel com documentos, signatári
 Um `SignatureRequest` diz o que precisa ser assinado e por quem. Ele guarda título, documentos, signatários e, se você quiser, uma mensagem, um prazo e opções do driver.
 
 ::: warning Em desenvolvimento
-Nada foi publicado ainda. Dá para montar um pedido, mas nenhum driver consegue enviá-lo por enquanto.
+Nada foi publicado ainda. O driver da [Autentique](./autentique) já envia um pedido.
 :::
 
 ## Montar um pedido
@@ -52,7 +52,7 @@ echo json_encode([
 
 O pedido é imutável. `document()`, `signer()`, `message()`, `expiresAt()` e `options()` devolvem uma nova instância, então guarde o valor devolvido.
 
-`options()` recebe um objeto que implementa `DriverOptions`. Cada driver traz o seu, e nenhum existe ainda.
+`options()` recebe um objeto que implementa `DriverOptions`. Cada driver traz o seu, como o [`AutentiqueOptions`](./autentique#ordem-e-opcoes).
 
 ## Documentos
 
@@ -78,7 +78,7 @@ receipt.pdf: %PDF-1.7 from a string
 
 O conteúdo é lido quando `contents()` é chamado, e não quando o documento é criado. Um arquivo que não existe ou não pode ser lido lança `InvalidRequest` nesse momento. Sem nome, o pacote usa a última parte do caminho. Com uma string, o nome é obrigatório.
 
-O primeiro driver, o da Autentique, deve aceitar exatamente um PDF por pedido.
+O driver da [Autentique](./autentique) aceita exatamente um PDF por pedido.
 
 ## Signatários
 
@@ -152,7 +152,7 @@ try {
 | `DeliveryChannel::Sms` | `sms` |
 | `DeliveryChannel::Link` | `link` |
 
-Um caso estar nesta lista não significa que todo driver o aceite. WhatsApp e SMS não foram testados, então o primeiro driver deve recusá-los.
+Um caso estar nesta lista não significa que todo driver o aceite. WhatsApp e SMS não foram testados, então o driver da Autentique os recusa.
 
 ## Dado pessoal
 

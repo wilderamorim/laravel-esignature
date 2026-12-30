@@ -7,7 +7,7 @@ description: Configure as conexões do Laravel eSignature, monte uma em tempo de
 Uma conexão é um nome, um driver e as opções desse driver, como o token. A sua aplicação pode usar as conexões do arquivo de configuração ou montar uma enquanto roda.
 
 ::: warning Em desenvolvimento
-Nada foi publicado ainda, e o driver da Autentique não existe. As saídas desta página vêm de um driver substituto registrado com o nome dele.
+Nada foi publicado ainda. As saídas desta página vêm de um driver substituto registrado com o nome `autentique`, para rodarem sem provedor.
 :::
 
 ## Publicar o arquivo
@@ -22,7 +22,7 @@ O comando cria o `config/esignature.php` com o conteúdo abaixo. Tokens e segred
 
 <<< ../../../config/esignature.php
 
-O pacote ainda não lê essas opções, fora `default`, `connections` e o `driver` de cada conexão. As outras são do driver da Autentique e da rota de webhook, que chegam mais adiante na versão 0.1.
+As opções da conexão `autentique` estão explicadas em [Autentique](./autentique#opcoes). `reconcile_skew`, `webhook` e `webhooks` ainda não são lidas: são de recursos que chegam mais adiante na versão 0.1.
 
 ## Conexões
 
@@ -31,7 +31,7 @@ use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Facades\ESignature;
 use ElePHPant\ESignature\Tests\Fixtures\FixtureDriver;
 
-// The Autentique driver does not exist yet: a stand-in answers for it.
+// A stand-in answers for the Autentique driver.
 ESignature::extend('autentique', function ($app, array $config, string $name) {
     return new FixtureDriver($name, $config);
 });

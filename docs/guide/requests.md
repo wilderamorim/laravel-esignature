@@ -7,7 +7,7 @@ description: Build a signature request in Laravel with documents, signers, roles
 A `SignatureRequest` says what has to be signed and by whom. It holds a title, documents, signers and, if you want, a message, a deadline and options of the driver.
 
 ::: warning In development
-Nothing is released yet. You can build a request, but no driver can send it so far.
+Nothing is released yet. The [Autentique](./autentique) driver can send a request.
 :::
 
 ## Build a request
@@ -52,7 +52,7 @@ echo json_encode([
 
 Requests are immutable. `document()`, `signer()`, `message()`, `expiresAt()` and `options()` each return a new instance, so keep the returned value.
 
-`options()` takes an object that implements `DriverOptions`. Each driver brings its own, and none exists yet.
+`options()` takes an object that implements `DriverOptions`. Each driver brings its own, such as [`AutentiqueOptions`](./autentique#order-and-options).
 
 ## Documents
 
@@ -78,7 +78,7 @@ receipt.pdf: %PDF-1.7 from a string
 
 The contents are read when `contents()` is called, not when the document is created. A file that does not exist or cannot be read raises `InvalidRequest` at that moment. Without a name, the package uses the last part of the path. With a string, the name is required.
 
-The first driver, for Autentique, is planned to take exactly one PDF per request.
+The [Autentique](./autentique) driver takes exactly one PDF per request.
 
 ## Signers
 
@@ -152,7 +152,7 @@ try {
 | `DeliveryChannel::Sms` | `sms` |
 | `DeliveryChannel::Link` | `link` |
 
-A case in this list does not mean that every driver accepts it. WhatsApp and SMS have not been tested, so the first driver is planned to refuse them.
+A case in this list does not mean that every driver accepts it. WhatsApp and SMS have not been tested, so the Autentique driver refuses them.
 
 ## Personal data
 

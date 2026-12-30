@@ -11,7 +11,7 @@ O cliente HTTP do pacote é o [Saloon](https://docs.saloon.dev). O `Http::fake()
 :::
 
 ::: warning Em desenvolvimento
-Nada foi publicado ainda, e o driver da Autentique não existe. Os exemplos usam uma conexão sem opções, que o fake aceita.
+Nada foi publicado ainda. Os exemplos usam a conexão padrão `autentique`, sem token: o fake aplica as regras do driver e não chama ninguém.
 :::
 
 ## Ligar o fake
@@ -24,8 +24,6 @@ use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Signer;
 use ElePHPant\ESignature\Enums\DeliveryChannel;
 use ElePHPant\ESignature\Facades\ESignature;
-
-config()->set('esignature.default', 'testing'); // a connection without settings
 
 $fake = ESignature::fake();
 
@@ -46,7 +44,7 @@ echo json_encode([
 ```json
 {
     "completed": true,
-    "connection": "testing"
+    "connection": "autentique"
 }
 ```
 
@@ -181,6 +179,24 @@ confirmed
 ## Validação
 
 O fake usa a validação do driver configurado para a conexão, então um pedido que o driver recusa também falha no seu teste. Uma conexão não configurada aceita qualquer pedido. Uma conexão configurada cujo driver não está registrado lança `InvalidConfiguration` quando um pedido é validado ou enviado. Sem o fake, o `connection()` já a lança.
+
+Na conexão `autentique`, valem as [regras da Autentique](./autentique#regras-da-validacao-local):
+
+```php
+use ElePHPant\ESignature\Data\Signer;
+use ElePHPant\ESignature\Exceptions\InvalidRequest;
+use ElePHPant\ESignature\Facades\ESignature;
+
+try {
+    ESignature::submit($request->signer(new Signer(email: 'ann+test@example.com')));
+} catch (InvalidRequest $exception) {
+    echo implode(', ', array_keys($exception->errors));
+}
+```
+
+```text
+signers.2.email
+```
 
 O `build()` recusa o que o de verdade recusa, como o nome de uma conexão configurada ou um driver não registrado.
 

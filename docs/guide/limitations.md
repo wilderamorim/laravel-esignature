@@ -7,7 +7,7 @@ description: What Laravel eSignature does not do and what has not been verified 
 This page lists what the package does not do and what has not been verified.
 
 ::: warning In development
-Nothing is released yet. The public types and the [fake for tests](./testing) exist, but there is no driver for a provider, so nothing can be sent.
+Nothing is released yet. The [Autentique](./autentique) driver sends documents. Its `resume()`, `find()` and `download()` raise `UnsupportedFeature`, and it has no webhooks yet.
 :::
 
 ## Not in version 0.1
@@ -21,6 +21,11 @@ Nothing is released yet. The public types and the [fake for tests](./testing) ex
 ## Not verified
 
 - Delivery by WhatsApp and by SMS has not been tested.
+- Whether an Autentique deadline stops someone from signing after it.
+- Whether a CPF sent with a signer is required of whoever signs.
+- In a sortable document, only the invitation of the first signer was observed, not the next one after it signs.
+- That the status of a document signed by everyone reads as `Completed` is derived from its counters and has not been seen.
+- That a rate limit refuses a creation before doing anything.
 
 ## File integrity
 
