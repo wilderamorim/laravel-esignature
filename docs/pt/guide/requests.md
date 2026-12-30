@@ -6,10 +6,6 @@ description: Monte um pedido de assinatura no Laravel com documentos, signatári
 
 Um `SignatureRequest` diz o que precisa ser assinado e por quem. Ele guarda título, documentos, signatários e, se você quiser, uma mensagem, um prazo e opções do driver.
 
-::: warning Em desenvolvimento
-Nada foi publicado ainda. O driver da [Autentique](./autentique) já envia um pedido.
-:::
-
 ## Montar um pedido
 
 <!-- php

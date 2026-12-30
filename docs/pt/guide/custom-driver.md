@@ -6,10 +6,6 @@ description: Escreva em Laravel um driver para outro provedor de assinatura e co
 
 Um driver liga o pacote a um provedor. Implemente `ElePHPant\ESignature\Contracts\Driver`, registre e rode a suíte de contrato sobre ele.
 
-::: warning Em desenvolvimento
-Nada foi publicado ainda. A interface e a suíte ainda podem mudar antes da versão 0.1.
-:::
-
 ## Registrar
 
 O `ESignature::extend()` recebe o nome que a opção `driver` de uma conexão usa e uma função que cria o driver. Chame no método `boot()` de um service provider. O exemplo desta página é um driver para um provedor imaginário, o Acme.

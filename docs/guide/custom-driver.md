@@ -6,10 +6,6 @@ description: Write a driver for another signature provider in Laravel and check 
 
 A driver connects the package to one provider. Implement `ElePHPant\ESignature\Contracts\Driver`, register it and run the contract suite on it.
 
-::: warning In development
-Nothing is released yet. The interface and the suite may still change before version 0.1.
-:::
-
 ## Register it
 
 `ESignature::extend()` takes the name that the `driver` setting of a connection uses and a function that makes the driver. Call it in the `boot()` method of a service provider. The example on this page is a driver for an imaginary provider, Acme.

@@ -6,10 +6,6 @@ description: Read who signed with find(), understand the status of a request and
 
 `find()` asks the provider how a request is now. `download()` returns the contents of a file. Both read and change nothing.
 
-::: warning In development
-Nothing is released yet. A [webhook](./webhooks) tells you that something changed. Call `find()` to see the current state.
-:::
-
 ## Read a request
 
 <!-- php

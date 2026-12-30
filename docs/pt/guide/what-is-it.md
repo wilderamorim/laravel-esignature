@@ -6,10 +6,6 @@ description: O que o Laravel eSignature faz, o que fica na sua aplicação e as 
 
 É um pacote Laravel que envia um PDF para assinatura eletrônica por um provedor e conta à sua aplicação o que aconteceu com ele. Você escreve o código uma vez, contra o pacote, e um driver fala com o provedor. A versão 0.1 tem um driver, o da [Autentique](./autentique).
 
-::: warning Em desenvolvimento
-Nada foi publicado ainda, então o pacote não está no Packagist. O que estas páginas descrevem está no repositório.
-:::
-
 ## O que ele faz
 
 - Confere o pedido antes de ele sair da sua aplicação.

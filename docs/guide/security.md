@@ -6,10 +6,6 @@ description: "Secrets, signing links, file addresses, webhooks, personal data an
 
 This page says what the package protects and what stays with your application. The package has not had an independent security audit. To report a vulnerability, follow the [security policy](https://github.com/wilderamorim/laravel-esignature/blob/main/SECURITY.md) and do not open a public issue.
 
-::: warning In development
-Nothing is released yet.
-:::
-
 ## Secrets
 
 The API token reads and creates documents of your account. Each webhook secret lets its holder sign a webhook that your application accepts. Keep them in `.env` or in a secret manager, never in the repository:

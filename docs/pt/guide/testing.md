@@ -10,8 +10,8 @@ O `ESignature::fake()` permite testar o código que envia e acompanha documentos
 O cliente HTTP do pacote é o [Saloon](https://docs.saloon.dev). O `Http::fake()` e o `Http::preventStrayRequests()` do Laravel não têm efeito sobre ele, então um teste sem `ESignature::fake()` chama o provedor de verdade. Como proteção, chame `Saloon\Config::preventStrayRequests()` uma vez na preparação dos seus testes: a partir daí, qualquer chamada sem mock do Saloon falha.
 :::
 
-::: warning Em desenvolvimento
-Nada foi publicado ainda. Os exemplos usam a conexão padrão `autentique`, sem token: o fake aplica as regras do driver e não chama ninguém.
+::: info
+Os exemplos usam a conexão padrão `autentique`, sem token: o fake aplica as regras do driver e não chama ninguém.
 :::
 
 ## Ligar o fake

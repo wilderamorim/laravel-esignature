@@ -6,10 +6,6 @@ description: "The Autentique driver of Laravel eSignature: token, sandbox, valid
 
 The driver for [Autentique](https://www.autentique.com.br), which creates and sends a document in one call to its GraphQL API.
 
-::: warning In development
-Nothing is released yet. The driver validates, sends, resumes, reads, downloads and receives webhooks.
-:::
-
 ## Settings
 
 | Key | Meaning |

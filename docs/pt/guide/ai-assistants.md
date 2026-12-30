@@ -6,10 +6,6 @@ description: Entregue esta documentação a um assistente de IA em texto, com ll
 
 Um assistente que escreve código para você responde melhor quando lê a documentação do pacote em vez de adivinhar. O build deste site grava uma cópia dele em Markdown.
 
-::: warning Em desenvolvimento
-Nada foi publicado ainda e este site não está no ar, então os endereços abaixo ainda não respondem. Até lá, entregue ao assistente os arquivos de [`docs/pt/guide`](https://github.com/wilderamorim/laravel-esignature/tree/main/docs/pt/guide) do repositório.
-:::
-
 ## Os arquivos
 
 | Arquivo | O que tem | Quando usar |

@@ -6,10 +6,6 @@ description: Give this documentation to an AI assistant as plain text, with llms
 
 An assistant that writes code for you gives better answers when it reads the documentation of the package instead of guessing. The build of this site writes a copy of it in Markdown.
 
-::: warning In development
-Nothing is released yet and this site is not published, so the addresses below do not answer yet. Until then, give the assistant the files of [`docs/guide`](https://github.com/wilderamorim/laravel-esignature/tree/main/docs/guide) in the repository.
-:::
-
 ## The files
 
 | File | What it has | When to use it |

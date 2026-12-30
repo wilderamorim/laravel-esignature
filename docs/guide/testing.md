@@ -10,8 +10,8 @@ description: Test a Laravel application that sends documents for signature with 
 The HTTP client of the package is [Saloon](https://docs.saloon.dev). `Http::fake()` and `Http::preventStrayRequests()` of Laravel have no effect on it, so a test without `ESignature::fake()` calls the real provider. As a safety net, call `Saloon\Config::preventStrayRequests()` once in the setup of your tests: any request without a Saloon mock then fails.
 :::
 
-::: warning In development
-Nothing is released yet. The examples use the default `autentique` connection with no token: the fake applies the rules of the driver and calls nobody.
+::: info
+The examples use the default `autentique` connection with no token: the fake applies the rules of the driver and calls nobody.
 :::
 
 ## Fake the package

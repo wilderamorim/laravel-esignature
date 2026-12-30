@@ -1,11 +1,11 @@
 ---
 layout: home
 title: Laravel eSignature
-description: A unified electronic signature API for Laravel. In development, with nothing released yet.
+description: A unified electronic signature API for Laravel.
 hero:
   name: Laravel eSignature
   text: One electronic signature API for Laravel
-  tagline: Send a PDF for signature, follow who signed and receive webhooks. Not released yet.
+  tagline: Send a PDF for signature, follow who signed and receive webhooks.
   actions:
     - theme: brand
       text: Get started
@@ -56,7 +56,7 @@ pending: 0 of 1 signed
 
 | Provider | Country | Version | State |
 |---|---|---|---|
-| [Autentique](https://www.autentique.com.br) | Brazil | 0.1 | Implemented, not released |
+| [Autentique](https://www.autentique.com.br) | Brazil | 0.1 | Implemented |
 | [D4Sign](https://d4sign.com.br) | Brazil | 0.2 | Not implemented yet (researched and tried in its sandbox in December 2026) |
 | [Clicksign](https://www.clicksign.com) | Brazil | To be decided | Not implemented |
 | [ZapSign](https://zapsign.com.br) | Brazil | To be decided | Not implemented |

@@ -6,10 +6,6 @@ description: Consulte quem assinou com find(), entenda o status de um pedido e b
 
 O `find()` pergunta ao provedor como o pedido está agora. O `download()` devolve o conteúdo de um arquivo. Os dois só leem.
 
-::: warning Em desenvolvimento
-Nada foi publicado ainda. Um [webhook](./webhooks) avisa que algo mudou. Chame `find()` para ver como está agora.
-:::
-
 ## Consultar um pedido
 
 <!-- php
