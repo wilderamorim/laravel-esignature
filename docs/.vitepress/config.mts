@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig, type DefaultTheme, type HeadConfig } from 'vitepress'
+import { writeMarkdown, type Edition, type Frontmatter } from './llms.mts'
 import { markdown } from './markdown.mts'
 import { themeColor } from './theme/theme-color'
 
@@ -15,16 +16,16 @@ const structuredData: Record<string, string> = JSON.parse(
 function sidebar(
   prefix: string,
   text: Record<
-    | 'start' | 'gettingStarted' | 'choosing' | 'using' | 'requests' | 'submitting' | 'status' | 'webhooks' | 'errors' | 'providers'
-    | 'capabilities'
-    | 'project' | 'configuration' | 'testing' | 'customDriver' | 'about' | 'limitations',
+    | 'start' | 'whatIsIt' | 'gettingStarted' | 'choosing' | 'using' | 'requests' | 'submitting' | 'status' | 'webhooks' | 'errors'
+    | 'providers' | 'capabilities'
+    | 'project' | 'configuration' | 'testing' | 'customDriver' | 'aiAssistants' | 'about' | 'limitations',
     string
   >,
-): DefaultTheme.SidebarItem[] {
+) {
   const page = (label: string, name: string) => ({ text: label, link: `${prefix}/guide/${name}` })
 
   return [
-    { text: text.start, items: [page(text.gettingStarted, 'getting-started'), page(text.choosing, 'choosing-a-provider')] },
+    { text: text.start, items: [page(text.whatIsIt, 'what-is-it'), page(text.gettingStarted, 'getting-started'), page(text.choosing, 'choosing-a-provider')] },
     {
       text: text.using,
       items: [
@@ -42,6 +43,7 @@ function sidebar(
         page(text.configuration, 'configuration'),
         page(text.testing, 'testing'),
         page(text.customDriver, 'custom-driver'),
+        page(text.aiAssistants, 'ai-assistants'),
       ],
     },
     { text: text.about, items: [page(text.limitations, 'limitations')] },
@@ -73,6 +75,61 @@ const search: DefaultTheme.LocalSearchOptions = {
   },
 }
 
+const menu = {
+  en: sidebar('', {
+    start: 'Start here', whatIsIt: 'What is it?', gettingStarted: 'Getting started', choosing: 'Choosing a provider',
+    using: 'Using the package', requests: 'Requests', submitting: 'Submitting', status: 'Status and download', webhooks: 'Webhooks', errors: 'Errors',
+    capabilities: 'Capabilities',
+    providers: 'Providers', project: 'In your project', configuration: 'Configuration', testing: 'Testing',
+    customDriver: 'Custom drivers', aiAssistants: 'Use with AI assistants', about: 'Good to know', limitations: 'Limitations',
+  }),
+  pt: sidebar('/pt', {
+    start: 'Comece aqui', whatIsIt: 'O que é?', gettingStarted: 'Primeiros passos', choosing: 'Escolher um provedor',
+    using: 'Usando o pacote', requests: 'Pedidos', submitting: 'Envio', status: 'Status e download', webhooks: 'Webhooks', errors: 'Erros',
+    capabilities: 'Capacidades',
+    providers: 'Provedores', project: 'No seu projeto', configuration: 'Configuração', testing: 'Testes',
+    customDriver: 'Drivers próprios', aiAssistants: 'Usar com assistentes de IA', about: 'Vale saber', limitations: 'Limitações',
+  }),
+}
+
+// What the Markdown copies need from the frontmatter, collected while the pages are built.
+const frontmatter = new Map<string, Frontmatter>()
+
+// llms.txt lists the pages of the menu, in its order.
+function edition(language: 'en' | 'pt'): Edition {
+  const folder = language === 'en' ? '' : 'pt/'
+  const sections = menu[language].map((group) => ({
+    text: group.text,
+    pages: group.items.map((item) => `${item.link.slice(1)}.md`),
+  }))
+
+  return language === 'en'
+    ? {
+        folder,
+        sections,
+        title: 'Laravel eSignature',
+        summary:
+          'Laravel package (elephpant/laravel-esignature) that sends a PDF for electronic signature, follows who signed, downloads the files and receives webhooks. Version 0.1 has a driver for Autentique and is not released yet.',
+        notes: [
+          'Requires PHP 8.3 or newer and Laravel 12 or 13. It is not on Packagist yet. Autentique is the only provider implemented.',
+          'Never call `submit()` again after `UnknownOutcome`: the document may already exist. Test with `ESignature::fake()`, since `Http::fake()` does not reach the package. The `sandbox` setting is required and the sandbox sends real messages.',
+        ],
+        other: { heading: 'Optional', text: 'This documentation in Portuguese', path: 'pt/llms.txt' },
+      }
+    : {
+        folder,
+        sections,
+        title: 'Laravel eSignature',
+        summary:
+          'Pacote Laravel (elephpant/laravel-esignature) que envia um PDF para assinatura eletrônica, acompanha quem assinou, baixa os arquivos e recebe webhooks. A versão 0.1 tem driver para a Autentique e ainda não foi publicada.',
+        notes: [
+          'Precisa do PHP 8.3 ou mais novo e do Laravel 12 ou 13. Ainda não está no Packagist. A Autentique é o único provedor implementado.',
+          'Nunca chame `submit()` de novo depois de um `UnknownOutcome`: o documento pode já existir. Teste com `ESignature::fake()`, porque o `Http::fake()` não alcança o pacote. A configuração `sandbox` é obrigatória e o sandbox envia mensagens de verdade.',
+        ],
+        other: { heading: 'Optional', text: 'Esta documentação em inglês', path: 'llms.txt' },
+      }
+}
+
 export default defineConfig({
   title: 'Laravel eSignature',
   base,
@@ -86,6 +143,17 @@ export default defineConfig({
     ['meta', { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: themeColor.dark }],
   ],
   markdown,
+  transformPageData: (pageData) => {
+    frontmatter.set(pageData.relativePath, pageData.frontmatter)
+  },
+  buildEnd: ({ srcDir, outDir, pages }) =>
+    writeMarkdown({
+      source: srcDir,
+      output: outDir,
+      site,
+      frontmatter: new Map(pages.map((page) => [page, frontmatter.get(page) ?? {}])),
+      editions: [edition('en'), edition('pt')],
+    }),
   transformHead: ({ pageData, siteData, title, description, assets }) => {
     const page = pageData.relativePath
     const json = structuredData[page]
@@ -131,13 +199,7 @@ export default defineConfig({
       description: 'A unified electronic signature API for Laravel.',
       themeConfig: {
         nav: [{ text: 'Guide', link: '/guide/getting-started' }],
-        sidebar: sidebar('', {
-          start: 'Start here', gettingStarted: 'Getting started', choosing: 'Choosing a provider',
-          using: 'Using the package', requests: 'Requests', submitting: 'Submitting', status: 'Status and download', webhooks: 'Webhooks', errors: 'Errors',
-          capabilities: 'Capabilities',
-          providers: 'Providers', project: 'In your project', configuration: 'Configuration', testing: 'Testing',
-          customDriver: 'Custom drivers', about: 'Good to know', limitations: 'Limitations',
-        }),
+        sidebar: menu.en,
         socialLinks: [{ icon: 'github', link: repository, ariaLabel: 'GitHub repository' }],
         editLink: { pattern: `${repository}/edit/main/docs/:path`, text: 'Edit this page' },
         footer: { message: 'MIT License.', copyright: 'Wilder Amorim' },
@@ -156,13 +218,7 @@ export default defineConfig({
       description: 'Uma API única de assinatura eletrônica para Laravel.',
       themeConfig: {
         nav: [{ text: 'Guia', link: '/pt/guide/getting-started' }],
-        sidebar: sidebar('/pt', {
-          start: 'Comece aqui', gettingStarted: 'Primeiros passos', choosing: 'Escolher um provedor',
-          using: 'Usando o pacote', requests: 'Pedidos', submitting: 'Envio', status: 'Status e download', webhooks: 'Webhooks', errors: 'Erros',
-          capabilities: 'Capacidades',
-          providers: 'Provedores', project: 'No seu projeto', configuration: 'Configuração', testing: 'Testes',
-          customDriver: 'Drivers próprios', about: 'Vale saber', limitations: 'Limitações',
-        }),
+        sidebar: menu.pt,
         socialLinks: [{ icon: 'github', link: repository, ariaLabel: 'Repositório no GitHub' }],
         editLink: { pattern: `${repository}/edit/main/docs/:path`, text: 'Editar esta página' },
         footer: { message: 'Licença MIT.', copyright: 'Wilder Amorim' },
