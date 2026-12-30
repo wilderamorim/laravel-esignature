@@ -37,6 +37,7 @@ use ElePHPant\ESignature\Data\Signer;
 use ElePHPant\ESignature\Facades\ESignature;
 
 $request = SignatureRequest::make('Service agreement 2030-017')
+    // Stand-in bytes: pass your own PDF, for example with Document::fromPath().
     ->document(Document::fromContents('%PDF-1.7 contract', 'contract.pdf'))
     ->signer(new Signer(name: 'Ann Doe', email: 'ann@example.com'));
 
