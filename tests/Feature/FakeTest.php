@@ -170,9 +170,10 @@ test('a driver registered after fake() is used too', function (): void {
 });
 
 test('a configured connection whose driver is not registered is refused, as without the fake', function (): void {
+    config()->set('esignature.connections.broken', ['driver' => 'acme']);
     ESignature::fake();
 
-    caught(InvalidConfiguration::class, fn () => ESignature::connection('autentique')->submit(contract()));
+    caught(InvalidConfiguration::class, fn () => ESignature::connection('broken')->submit(contract()));
 });
 
 test('a second fake() starts clean and keeps the drivers', function (): void {

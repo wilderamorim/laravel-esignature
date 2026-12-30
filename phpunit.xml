@@ -17,6 +17,12 @@
             <directory>tests</directory>
         </testsuite>
     </testsuites>
+    <!-- Calls a real provider: run by hand, selecting the sandbox group. -->
+    <groups>
+        <exclude>
+            <group>sandbox</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>src</directory>
