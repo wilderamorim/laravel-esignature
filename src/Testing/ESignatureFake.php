@@ -36,7 +36,7 @@ final class ESignatureFake extends ESignatureManager
     /** @var array<string, FakeDriver> */
     private array $drivers = [];
 
-    /** @var list<array{SignatureRequest, string}> each request that was sent, with its connection */
+    /** @phpstan-var list<array{SignatureRequest, string}> each request that was sent, with its connection */
     private array $submitted = [];
 
     /** @var array<string, array<string, RemoteRequest>> the documents of the pretend provider, by connection and id */
@@ -91,7 +91,9 @@ final class ESignatureFake extends ESignatureManager
     /**
      * A request counts as submitted once it is sent, whatever the answer. One refused by the validation does not.
      *
-     * @param  ?Closure(SignatureRequest, string): bool  $callback  gets the request and the connection
+     * The callback gets the request and the connection.
+     *
+     * @phpstan-param  ?Closure(SignatureRequest, string): bool  $callback
      */
     public function assertSubmitted(?Closure $callback = null): void
     {
@@ -154,7 +156,9 @@ final class ESignatureFake extends ESignatureManager
     /**
      * What the next submission runs into, without using it up.
      *
-     * @return array{?ESignatureException, ?bool} an exception, or whether a submission without answer makes a document
+     * An exception, or whether a submission without answer makes a document.
+     *
+     * @phpstan-return array{?ESignatureException, ?bool}
      *
      * @internal
      */

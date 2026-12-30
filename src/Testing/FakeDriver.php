@@ -39,7 +39,7 @@ final class FakeDriver implements Driver
     private const RECONCILE_SKEW = 300;
 
     /**
-     * @param  Closure(SignatureRequest): void  $validator
+     * @phpstan-param  Closure(SignatureRequest): void  $validator
      *
      * @internal the ESignatureFake makes the drivers
      */
