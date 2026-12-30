@@ -66,6 +66,24 @@ final class Payloads
     }
 
     /**
+     * @param  array<string, mixed>  $overrides  of the document
+     * @return array<string, mixed>
+     */
+    public static function found(array $overrides = []): array
+    {
+        return ['data' => ['document' => self::document($overrides)]];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $documents
+     * @return array<string, mixed>
+     */
+    public static function listed(array $documents = []): array
+    {
+        return ['data' => ['documents' => ['data' => $documents]]];
+    }
+
+    /**
      * @param  array<string, list<string>>  $fields
      * @return array<string, mixed>
      */

@@ -23,16 +23,7 @@ final class CreateDocument extends Request implements HasBody
     private const QUERY = <<<'GRAPHQL'
         mutation CreateDocument($sandbox: Boolean!, $document: DocumentInput!, $signers: [SignerInput!]!, $file: Upload!, $folderId: UUID) {
           createDocument(sandbox: $sandbox, document: $document, signers: $signers, file: $file, folder_id: $folderId) {
-            id name refusable stop_on_rejected sortable created_at deadline_at deleted_at
-            signatures_count signed_count rejected_count
-            files { original signed }
-            signatures {
-              public_id name email action { name } link { short_link } user { name email }
-              viewed { created_at } signed { created_at } rejected { created_at reason }
-            }
-          }
-        }
-        GRAPHQL;
+        GRAPHQL.' '.GetDocument::FIELDS.' } }';
 
     protected Method $method = Method::POST;
 

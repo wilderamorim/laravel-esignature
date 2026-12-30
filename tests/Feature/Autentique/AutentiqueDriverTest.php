@@ -7,25 +7,33 @@ use ElePHPant\ESignature\Data\Document;
 use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Signer;
+use ElePHPant\ESignature\Data\Submission;
 use ElePHPant\ESignature\Drivers\Autentique\AutentiqueConnector;
 use ElePHPant\ESignature\Drivers\Autentique\AutentiqueDriver;
+use ElePHPant\ESignature\Drivers\Autentique\AutentiqueOptions;
 use ElePHPant\ESignature\Drivers\Autentique\Requests\CreateDocument;
+use ElePHPant\ESignature\Drivers\Autentique\Requests\DownloadFile;
+use ElePHPant\ESignature\Drivers\Autentique\Requests\GetDocument;
+use ElePHPant\ESignature\Drivers\Autentique\Requests\SearchDocuments;
 use ElePHPant\ESignature\Enums\Artifact;
 use ElePHPant\ESignature\Enums\Status;
 use ElePHPant\ESignature\Events\SubmissionRejected;
 use ElePHPant\ESignature\Events\SubmissionStarted;
 use ElePHPant\ESignature\Events\SubmissionStepCompleted;
+use ElePHPant\ESignature\Exceptions\ArtifactNotAvailable;
 use ElePHPant\ESignature\Exceptions\ESignatureException;
 use ElePHPant\ESignature\Exceptions\InvalidConfiguration;
 use ElePHPant\ESignature\Exceptions\InvalidRequest;
 use ElePHPant\ESignature\Exceptions\PlanOrPermission;
 use ElePHPant\ESignature\Exceptions\ProviderRejected;
+use ElePHPant\ESignature\Exceptions\ProviderUnavailable;
 use ElePHPant\ESignature\Exceptions\RateLimited;
+use ElePHPant\ESignature\Exceptions\RequestNotFound;
 use ElePHPant\ESignature\Exceptions\UnknownOutcome;
-use ElePHPant\ESignature\Exceptions\UnsupportedFeature;
 use ElePHPant\ESignature\Facades\ESignature;
 use ElePHPant\ESignature\Tests\Fixtures\Autentique\Payloads;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Saloon\Data\MultipartValue;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Exceptions\StrayRequestException;
@@ -33,6 +41,7 @@ use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\PendingRequest;
 use Saloon\Http\Response;
+use Saloon\Repositories\Body\JsonBodyRepository;
 use Saloon\Repositories\Body\MultipartBodyRepository;
 
 const TOKEN = 'autentique-secret-token';
@@ -336,20 +345,6 @@ test('a submission without a mock does not leave the machine', function (): void
     expect(fn () => autentique()->submit(agreement()))->toThrow(StrayRequestException::class);
 });
 
-test('resume, find and download are not supported yet', function (string $feature, Closure $call): void {
-    $sent = MockClient::global();
-
-    $exception = failure(fn () => $call(autentique()), UnsupportedFeature::class);
-
-    expect($exception->feature)->toBe($feature)
-        ->and($exception->connection)->toBe('tenant');
-    $sent->assertNothingSent();
-})->with([
-    ['resume', fn (Driver $driver) => $driver->resume(submission(), agreement())],
-    ['find', fn (Driver $driver) => $driver->find(new RequestReference('tenant', 'document-1'))],
-    ['download', fn (Driver $driver) => $driver->download(new RequestReference('tenant', 'document-1'), Artifact::Signed)],
-]);
-
 test('no dump shows the token or the webhook secrets', function (): void {
     $driver = autentique(['webhook' => ['secrets' => ['webhook-secret']]]);
     $connector = new AutentiqueConnector('https://example.test', TOKEN, 1, 1);
@@ -376,3 +371,375 @@ test('the fake validates as Autentique does', function (): void {
     ESignature::submit(agreement());
     $fake->assertSubmittedCount(1);
 });
+
+// Encoded characters and a key without a value, which a rebuilt query string would change.
+const FILE_URL = 'https://files.example.test/a%20b/signed.pdf?X-Signature=file-secret%2F%2B&expires=1&flag';
+
+/** @param array<string, mixed> $overrides of the document */
+function found(array $overrides = []): MockResponse
+{
+    return MockResponse::make(Payloads::found($overrides));
+}
+
+/**
+ * A document whose files are at FILE_URL, and the answer of that address.
+ *
+ * @param  array<string, string>  $headers
+ */
+function fileAnswer(string $body = '%PDF-1.7 signed', int $status = 200, array $headers = []): MockClient
+{
+    return MockClient::global([
+        GetDocument::class => found(['files' => ['original' => FILE_URL.'&original', 'signed' => FILE_URL]]),
+        DownloadFile::class => MockResponse::make($body, $status, $headers),
+    ]);
+}
+
+function documentOne(string $id = 'document-1'): RequestReference
+{
+    return new RequestReference('tenant', $id);
+}
+
+/** A submission of agreement() that got no answer. */
+function unanswered(?string $remoteId = null, bool $completed = false): Submission
+{
+    return new Submission(
+        '01JG00000000000000000000AA',
+        'tenant',
+        'Service agreement 2030-017',
+        [hash('sha256', '%PDF-1.7 contract')],
+        new DateTimeImmutable('2030-01-02T03:00:00Z'),
+        $remoteId,
+        $completed ? 'create' : null,
+        $completed,
+    );
+}
+
+/**
+ * A listed document that matches agreement().
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function listedDocument(array $overrides = []): array
+{
+    return $overrides + [
+        'id' => 'document-1',
+        'name' => 'Service agreement 2030-017',
+        'created_at' => '2030-01-02T03:00:01.000000Z',
+        'signatures' => [
+            Payloads::signature(['public_id' => 'owner', 'email' => 'owner@example.com', 'action' => null]),
+            Payloads::signature(['email' => 'Ann@Example.com']),
+        ],
+    ];
+}
+
+/** @return array{query: string, variables: array<string, mixed>} the JSON sent by a query */
+function sentQuery(PendingRequest $pending): array
+{
+    $body = $pending->body();
+    expect($body)->toBeInstanceOf(JsonBodyRepository::class);
+    /** @var array{query: string, variables: array<string, mixed>} $sent */
+    $sent = $body?->all();
+
+    return $sent;
+}
+
+test('find asks for the document by its id and maps it', function (): void {
+    $mock = MockClient::global([GetDocument::class => found()]);
+
+    $remote = autentique()->find(new RequestReference('another', 'document-1'));
+
+    expect($remote->reference->connection)->toBe('tenant')
+        ->and($remote->reference->id)->toBe('document-1')
+        ->and($remote->title)->toBe('Service agreement 2030-017')
+        ->and($remote->status)->toBe(Status::Pending)
+        ->and($remote->signerCount)->toBe(2);
+    $mock->assertSent(function (GetDocument $request, Response $response): bool {
+        $pending = $response->getPendingRequest();
+        $body = sentQuery($pending);
+
+        expect($body['variables'])->toBe(['id' => 'document-1'])
+            ->and($body['query'])->toContain('document(id: $id)', 'signed_count', 'files { original signed }')
+            ->and($pending->getUrl())->toBe('https://api.autentique.com.br/v2/graphql')
+            ->and($pending->headers()->get('Authorization'))->toBe('Bearer '.TOKEN)
+            ->and($pending->config()->get('allow_redirects'))->toBeFalse();
+
+        return true;
+    });
+});
+
+test('a document the provider does not know is not found', function (array $body): void {
+    /** @var array<string, mixed> $body */
+    MockClient::global([GetDocument::class => MockResponse::make($body)]);
+
+    $exception = failure(fn () => autentique()->find(documentOne()), RequestNotFound::class);
+
+    expect($exception->reference->id)->toBe('document-1')
+        ->and($exception->connection)->toBe('tenant');
+})->with([
+    'unknown or deleted' => [['errors' => [['message' => 'document_not_found']], 'data' => ['document' => null]]],
+    'no document and no error' => [['data' => ['document' => null]]],
+    'an id that cannot be read' => [['errors' => [['message' => 'Variable "$id" got invalid value "x"; Cannot represent']]]],
+]);
+
+test('a read that fails says why, with one call only', function (array|string $body, int $status, string $class): void {
+    $mock = MockClient::global([GetDocument::class => MockResponse::make($body, $status, ['Retry-After' => '7'])]);
+
+    $exception = failure(fn () => autentique()->find(documentOne()));
+
+    expect($exception::class)->toBe($class)
+        ->and($exception->connection)->toBe('tenant');
+    $mock->assertSentCount(1);
+})->with([
+    'server error' => ['', 500, ProviderUnavailable::class],
+    'request timeout' => ['', 408, ProviderUnavailable::class],
+    'redirect' => ['', 302, ProviderUnavailable::class],
+    'unreadable body' => ['<html></html>', 200, ProviderUnavailable::class],
+    'no data' => [[], 200, ProviderUnavailable::class],
+    'data without the document' => [['data' => []], 200, ProviderUnavailable::class],
+    'document without an id' => [['data' => ['document' => ['name' => 'x']]], 200, ProviderUnavailable::class],
+    'a document with errors is not trusted' => [Payloads::found() + ['errors' => [['message' => 'internal']]], 200, ProviderUnavailable::class],
+    'rate limit' => [['message' => 'Too Many Attempts.'], 429, RateLimited::class],
+    'unauthenticated' => ['', 401, PlanOrPermission::class],
+    'bad request' => ['', 400, ProviderRejected::class],
+]);
+
+test('the seconds to wait for a read are reported', function (): void {
+    MockClient::global([GetDocument::class => MockResponse::make('', 429, ['Retry-After' => '7'])]);
+
+    expect(failure(fn () => autentique()->find(documentOne()), RateLimited::class)->retryAfter)->toBe(7);
+});
+
+test('a failure of the client in a read leaves as unavailable', function (): void {
+    MockClient::global([GetDocument::class => MockResponse::make()->throw(
+        fn (PendingRequest $pending) => new FatalRequestException(new Exception('timeout '.TOKEN), $pending),
+    )]);
+
+    failure(fn () => autentique()->find(documentOne()), ProviderUnavailable::class);
+});
+
+test('a read without a mock does not leave the machine', function (): void {
+    expect(fn () => autentique()->find(documentOne()))->toThrow(StrayRequestException::class);
+});
+
+test('download fetches the file at the address of the API, without the token', function (Artifact $artifact, string $url): void {
+    $mock = fileAnswer('%PDF-1.7 '.$artifact->value);
+
+    expect(autentique()->download(documentOne(), $artifact))->toBe('%PDF-1.7 '.$artifact->value);
+
+    $mock->assertSent(function (mixed $request, Response $response) use ($url): bool {
+        if (! $request instanceof DownloadFile) {
+            return false;
+        }
+
+        $pending = $response->getPendingRequest();
+
+        expect((string) $pending->createPsrRequest()->getUri())->toBe($url)
+            ->and($pending->headers()->get('Authorization'))->toBeNull()
+            ->and($pending->getMethod()->value)->toBe('GET')
+            ->and($pending->config()->get('allow_redirects'))->toBeFalse()
+            ->and($pending->config()->get('timeout'))->toBe(60.0)
+            ->and($pending->config()->get('connect_timeout'))->toBe(10.0);
+
+        return true;
+    });
+})->with([
+    [Artifact::Original, FILE_URL.'&original'],
+    [Artifact::Signed, FILE_URL],
+]);
+
+test('a file that cannot be delivered says why, without its address', function (string $body, int $status, string $class): void {
+    fileAnswer($body, $status, ['Retry-After' => '7', 'Location' => FILE_URL]);
+    Log::spy();
+
+    ini_set('zend.exception_ignore_args', '0');
+    $exception = failure(fn () => autentique()->download(documentOne(), Artifact::Signed));
+
+    expect($exception::class)->toBe($class)
+        ->and($exception->connection)->toBe('tenant');
+    // The arguments that the frames of the package keep, which an error tracker reads.
+    $arguments = array_column(array_filter($exception->getTrace(), static fn (array $frame): bool => str_starts_with($frame['class'] ?? '', 'ElePHPant\\ESignature\\Drivers\\')), 'args');
+    expect($arguments)->not->toBeEmpty();
+    assertHidden($exception->getMessage().print_r($arguments, true), ['file-secret']);
+    Log::shouldNotHaveReceived('log');
+    Log::shouldNotHaveReceived('error');
+})->with([
+    'not ready' => ['', 425, ArtifactNotAvailable::class],
+    'not there' => ['', 404, ArtifactNotAvailable::class],
+    'redirect' => ['', 302, ProviderUnavailable::class],
+    'server error' => ['', 500, ProviderUnavailable::class],
+    'forbidden' => ['', 403, ProviderUnavailable::class],
+    'partial content' => ['%PDF-1.7', 206, ProviderUnavailable::class],
+    'not a PDF' => ['<html></html>', 200, ProviderUnavailable::class],
+    'empty' => ['', 200, ProviderUnavailable::class],
+    'rate limit' => ['', 429, RateLimited::class],
+]);
+
+test('a failure of the client in a download does not show the address', function (): void {
+    MockClient::global([
+        GetDocument::class => found(['files' => ['signed' => FILE_URL]]),
+        DownloadFile::class => MockResponse::make()->throw(
+            fn (PendingRequest $pending) => new FatalRequestException(new Exception('timeout '.FILE_URL), $pending),
+        ),
+    ]);
+
+    $exception = failure(fn () => autentique()->download(documentOne(), Artifact::Signed), ProviderUnavailable::class);
+
+    assertHidden($exception->getMessage(), ['file-secret']);
+});
+
+test('an address that is not https is never requested', function (mixed $url, string $class): void {
+    $mock = MockClient::global([GetDocument::class => found(['files' => ['signed' => $url]])]);
+
+    $exception = failure(fn () => autentique()->download(documentOne(), Artifact::Signed));
+
+    expect($exception::class)->toBe($class);
+    assertHidden($exception->getMessage(), ['file-secret']);
+    $mock->assertSentCount(1);
+})->with([
+    'plain http' => ['http://files.example.test/file-secret', ProviderUnavailable::class],
+    'another scheme' => ['file:///etc/file-secret', ProviderUnavailable::class],
+    'relative' => ['/file-secret', ProviderUnavailable::class],
+    'no host' => ['https:///file-secret', ProviderUnavailable::class],
+    'line break' => ["https://files.example.test/file-secret\n", ProviderUnavailable::class],
+    'not a text' => [['https://files.example.test/file-secret'], ProviderUnavailable::class],
+    'null' => [null, ArtifactNotAvailable::class],
+    'empty' => ['', ArtifactNotAvailable::class],
+]);
+
+test('a document without files has none available', function (): void {
+    MockClient::global([GetDocument::class => found(['files' => null])]);
+
+    $exception = failure(fn () => autentique()->download(documentOne(), Artifact::Original), ArtifactNotAvailable::class);
+
+    expect($exception->artifact)->toBe(Artifact::Original);
+});
+
+test('no dump of a download request shows the address', function (): void {
+    $request = new DownloadFile(FILE_URL, 1, 1);
+
+    assertHidden(dumped($request).var_export($request, true).json_encode($request), ['file-secret']);
+});
+
+test('resume refuses another title or other contents before any call', function (SignatureRequest $other): void {
+    $sent = MockClient::global();
+
+    $exception = failure(fn () => autentique()->resume(unanswered('document-1'), $other), InvalidRequest::class);
+
+    expect($exception->errors)->toHaveKey('request');
+    $sent->assertNothingSent();
+})->with([
+    'title' => [fn () => new SignatureRequest('Another', agreement()->documents, agreement()->signers)],
+    'contents' => [fn () => new SignatureRequest('Service agreement 2030-017', [Document::fromContents('%PDF-1.7 other', 'contract.pdf')], agreement()->signers)],
+]);
+
+test('resume validates the request first', function (): void {
+    $sent = MockClient::global();
+
+    failure(fn () => autentique()->resume(unanswered(), SignatureRequest::make('Service agreement 2030-017')), InvalidRequest::class);
+    $sent->assertNothingSent();
+});
+
+test('resume with a remote id checks it and completes the submission', function (): void {
+    $mock = MockClient::global([GetDocument::class => found()]);
+    $events = dispatched();
+
+    $resumed = autentique()->resume(unanswered('document-1'), agreement());
+
+    expect($resumed->completed)->toBeTrue()
+        ->and($resumed->id)->toBe('01JG00000000000000000000AA')
+        ->and($resumed->remoteId)->toBe('document-1')
+        ->and($resumed->lastStep)->toBe('create')
+        ->and($resumed->remote?->status)->toBe(Status::Pending)
+        ->and(names($events))->toBe(['SubmissionStepCompleted'])
+        ->and($events[0]?->submission->remoteId)->toBe('document-1');
+    $mock->assertSentCount(1);
+});
+
+test('resume of a completed submission still asks the provider and announces nothing', function (): void {
+    $mock = MockClient::global([GetDocument::class => found()]);
+    $events = dispatched();
+    $stored = unanswered('other', true)->withRemoteId('document-1');
+
+    expect(autentique()->resume($stored, agreement())->remoteId)->toBe('document-1')
+        ->and($events)->toHaveCount(0);
+    $mock->assertSentCount(1);
+});
+
+test('resume refuses a remote id of another title', function (mixed $name): void {
+    MockClient::global([GetDocument::class => found(['name' => $name])]);
+    $events = dispatched();
+
+    $exception = failure(fn () => autentique()->resume(unanswered('document-1'), agreement()), InvalidRequest::class);
+
+    expect($exception->errors)->toHaveKey('remote_id')
+        ->and($events)->toHaveCount(0);
+})->with(['Another', 'Service agreement 2030-017 ', null]);
+
+test('resume without a remote id lists the candidates and never creates or adopts', function (array $listed, array $ids): void {
+    /** @var list<array<string, mixed>> $listed */
+    $mock = MockClient::global([SearchDocuments::class => MockResponse::make(Payloads::listed($listed))]);
+    $events = dispatched();
+
+    $exception = failure(fn () => autentique()->resume(unanswered(), agreement()), UnknownOutcome::class);
+
+    expect(array_column($exception->candidates, 'id'))->toBe($ids)
+        ->and($exception->submission->remoteId)->toBeNull()
+        ->and($exception->submission->completed)->toBeFalse()
+        ->and($events)->toHaveCount(0);
+    $mock->assertSentCount(1);
+})->with([
+    'none' => [[], []],
+    'one' => [[listedDocument(), listedDocument(['id' => 'document-2', 'name' => 'Service agreement 2030-017 copy'])], ['document-1']],
+    'several' => [[listedDocument(), listedDocument(['id' => 'document-2'])], ['document-1', 'document-2']],
+]);
+
+test('the search looks in the folder and in the sandbox of the request', function (bool $sandbox, ?string $folder, array $variables): void {
+    /** @var array<string, mixed> $variables */
+    $mock = MockClient::global([SearchDocuments::class => MockResponse::make(Payloads::listed())]);
+    $request = $folder === null ? agreement() : agreement()->options(new AutentiqueOptions(folderId: $folder));
+
+    failure(fn () => autentique(['sandbox' => $sandbox])->resume(unanswered(), $request), UnknownOutcome::class);
+
+    $mock->assertSent(function (SearchDocuments $search, Response $response) use ($variables): bool {
+        $body = sentQuery($response->getPendingRequest());
+
+        expect($body['variables'])->toBe($variables)
+            ->and($body['query'])->toContain('limit: 60, page: 1');
+
+        return true;
+    });
+})->with([
+    [true, null, ['name' => 'Service agreement 2030-017', 'onlySandbox' => true]],
+    [false, null, ['name' => 'Service agreement 2030-017']],
+    [true, 'folder-1', ['name' => 'Service agreement 2030-017', 'folderId' => 'folder-1', 'onlySandbox' => true]],
+    [false, '', ['name' => 'Service agreement 2030-017']],
+]);
+
+test('a list that cannot be read is not an empty list', function (array $body): void {
+    /** @var array<string, mixed> $body */
+    MockClient::global([SearchDocuments::class => MockResponse::make($body)]);
+
+    failure(fn () => autentique()->resume(unanswered(), agreement()), ProviderUnavailable::class);
+})->with([
+    'no list' => [['data' => ['documents' => null]]],
+    'not a list' => [['data' => ['documents' => ['data' => 'x']]]],
+    'error' => [['errors' => [['message' => 'document_not_found']], 'data' => ['documents' => null]]],
+]);
+
+test('the clock difference tolerated comes from the connection', function (mixed $skew, int $candidates): void {
+    MockClient::global([SearchDocuments::class => MockResponse::make(Payloads::listed([
+        listedDocument(['created_at' => '2030-01-02T02:55:00.000000Z']),
+    ]))]);
+
+    $exception = failure(fn () => autentique(['reconcile_skew' => $skew])->resume(unanswered(), agreement()), UnknownOutcome::class);
+
+    expect($exception->candidates)->toHaveCount($candidates);
+})->with([[null, 1], [300, 1], ['299', 0], [0, 0]]);
+
+test('a clock difference that makes no sense is a configuration error', function (mixed $skew): void {
+    $sent = MockClient::global();
+
+    failure(fn () => autentique(['reconcile_skew' => $skew])->resume(unanswered(), agreement()), InvalidConfiguration::class);
+    $sent->assertNothingSent();
+})->with([-1, 'soon']);
