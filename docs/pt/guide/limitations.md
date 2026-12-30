@@ -25,7 +25,6 @@ O `resume()` nunca adota um documento. Ele lê só a primeira página da busca, 
 ## Não verificado
 
 - O envio por WhatsApp e por SMS não foi testado.
-- Se o prazo da Autentique impede alguém de assinar depois dele.
 - Se o CPF enviado com o signatário é exigido de quem assina.
 - Num documento sequencial, só o convite do primeiro signatário foi observado, não o do seguinte depois que ele assina.
 - Que o status de um documento assinado por todos é lido como `Completed` vem dos contadores e não foi visto.

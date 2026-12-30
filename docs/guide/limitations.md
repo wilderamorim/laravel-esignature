@@ -25,7 +25,6 @@ Nothing is released yet. The [Autentique](./autentique) driver sends, resumes, r
 ## Not verified
 
 - Delivery by WhatsApp and by SMS has not been tested.
-- Whether an Autentique deadline stops someone from signing after it.
 - Whether a CPF sent with a signer is required of whoever signs.
 - In a sortable document, only the invitation of the first signer was observed, not the next one after it signs.
 - That the status of a document signed by everyone reads as `Completed` is derived from its counters and has not been seen.

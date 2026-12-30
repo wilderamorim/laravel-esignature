@@ -76,7 +76,7 @@ Autentique has no status field, so the package derives one from its answer. The 
 
 **Partly signed is not completed.** A document that one of two has signed is `Pending`.
 
-`Completed` comes from the counters. A document signed by everyone has not been observed yet. `Expired` comes from the deadline you sent: whether Autentique still lets someone sign after it is not verified.
+`Completed` comes from the counters. A document signed by everyone has not been observed yet. `Expired` comes from the deadline you sent. In the sandbox, on 2026-12-30, the signing page of a document past its deadline said that the document did not exist, while the API kept returning it with its deadline. That was one document, with a signer invited by email.
 
 ## Download
 

@@ -85,7 +85,7 @@ channel:whatsapp
 
 `order` makes the document sortable. In the sandbox, on 2026-12-29, only the first signer of a sortable document received the invitation.
 
-`expiresAt()` is sent as the deadline, in UTC. Autentique accepts it, but whether it stops someone from signing afterwards is not verified.
+`expiresAt()` is sent as the deadline, in UTC. In the sandbox, after the deadline the signing page said that the document did not exist, so the signer could not sign. `find()` still returned the document, as `Expired`.
 
 A `cpf` is sent with the signer, digits only. Whether Autentique then requires that CPF to sign is not verified. Do not rely on it as identity proof.
 

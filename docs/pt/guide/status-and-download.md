@@ -76,7 +76,7 @@ A Autentique não tem campo de status, então o pacote deriva um da resposta del
 
 **Parcialmente assinado não é concluído.** Um documento que um de dois assinou está `Pending`.
 
-O `Completed` vem dos contadores. Um documento assinado por todos ainda não foi observado. O `Expired` vem do prazo que você enviou: se a Autentique ainda deixa alguém assinar depois dele não foi verificado.
+O `Completed` vem dos contadores. Um documento assinado por todos ainda não foi observado. O `Expired` vem do prazo que você enviou. No sandbox, em 30/12/2026, a página de assinatura de um documento com prazo vencido disse que o documento não existia, enquanto a API continuava a devolvê-lo com o prazo. Foi um documento, com um signatário convidado por e-mail.
 
 ## Download
 

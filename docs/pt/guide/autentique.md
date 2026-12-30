@@ -85,7 +85,7 @@ O `AutentiqueOptions` tem `refusable`, `stopOnRejected` e `folderId`. Um `null` 
 
 O `order` torna o documento sequencial. No sandbox, em 29/12/2026, só o primeiro signatário de um documento sequencial recebeu o convite.
 
-O `expiresAt()` vai como prazo, em UTC. A Autentique aceita, mas se ele impede alguém de assinar depois não foi verificado.
+O `expiresAt()` vai como prazo, em UTC. No sandbox, depois do prazo a página de assinatura disse que o documento não existia, então o signatário não conseguiu assinar. O `find()` continuou a devolver o documento, como `Expired`.
 
 O `cpf` vai junto do signatário, só os dígitos. Se a Autentique passa a exigir aquele CPF para assinar não foi verificado. Não conte com ele como prova de identidade.
 
