@@ -177,7 +177,7 @@ final class AutentiqueDriver implements Driver, ReceivesWebhooks
         $url = is_array($files) ? $files[$artifact->value] ?? null : null;
 
         if ($url === null || $url === '') {
-            throw new ArtifactNotAvailable('The file is not available yet.', $artifact, $this->connection);
+            throw new ArtifactNotAvailable('The file is not available.', $artifact, $this->connection);
         }
 
         if (! is_string($url) || preg_match(self::HTTPS_ADDRESS, $url) !== 1) {

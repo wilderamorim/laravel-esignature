@@ -26,7 +26,7 @@ They are still plain values in the configuration of your application: `config('e
 
 ## Signing links
 
-`SignerState::$signingUrl` opens the signing page without a login. Treat it as a password: give it only to that signer, and do not put it in logs, analytics or support tickets.
+`SignerState::$signingUrl` opens the signing page of that signer, where the document can be read, and the provider may not ask for a login. Treat it as a password: give it only to that signer, and do not put it in logs, analytics or support tickets.
 
 A dump of a signer state masks it, and a serialized `Submission` does not carry it. A serialized `SignerState` or `RemoteRequest` does, and `json_encode()` shows it.
 

@@ -86,6 +86,10 @@ partial_signing_order
 
 `AutentiqueOptions` has `refusable`, `stopOnRejected` and `folderId`. A `null` keeps the default of Autentique, and its default is to stop the document on a refusal.
 
+Set `refusable: true` if the signer may refuse. In a sandbox test on 2026-12-30, the signing page had no option to refuse without it.
+
+In a test of the same day, a signer by link had to identify themselves on Autentique before seeing the document.
+
 `order` makes the document sortable. In the sandbox, on 2026-12-29, only the first signer of a sortable document received the invitation.
 
 `expiresAt()` is sent as the deadline, in UTC. In the sandbox, after the deadline the signing page said that the document did not exist, so the signer could not sign. `find()` still returned the document, as `Expired`.

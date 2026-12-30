@@ -17,7 +17,7 @@ Toda exceção do pacote estende `ESignatureException`, que tem o público `conn
 | `UnknownOutcome` | O documento pode ou não ter sido criado | `submission`, `candidates` | **Nunca com `submit()`** |
 | `ProviderUnavailable` | Uma leitura falhou | `httpStatus` | Sim |
 | `RequestNotFound` | O provedor não conhece o id, ou o documento foi excluído | `reference` | Não |
-| `ArtifactNotAvailable` | O arquivo ainda não está disponível | `artifact` | Sim, depois |
+| `ArtifactNotAvailable` | O arquivo não está disponível | `artifact` | Depois, a menos que o documento tenha terminado sem ele |
 | `InvalidWebhook` | A assinatura de um webhook falta ou está errada, ou não há segredo configurado | | O provedor repete |
 
 `find()`, `download()` e `resume()` podem lançar `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` e `ProviderRejected`. Só o `download()` lança `ArtifactNotAvailable`. Veja [Status e download](./status-and-download). O `InvalidWebhook` vem do `handleWebhook()`. A rota do pacote o transforma em 401 e não o registra em log, então um segredo errado aparece como entregas recusadas no provedor. Veja [Webhooks](./webhooks).

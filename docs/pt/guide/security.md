@@ -26,7 +26,7 @@ Eles continuam em texto puro na configuração da sua aplicação: o `config('es
 
 ## Links de assinatura
 
-O `SignerState::$signingUrl` abre a página de assinatura sem login. Trate como senha: entregue só àquele signatário e não coloque em log, ferramenta de análise ou chamado de suporte.
+O `SignerState::$signingUrl` abre a página de assinatura daquele signatário, onde o documento pode ser lido, e o provedor pode não pedir login. Trate como senha: entregue só àquele signatário e não coloque em log, ferramenta de análise ou chamado de suporte.
 
 O dump do estado de um signatário mascara o link, e uma `Submission` serializada não o carrega. Um `SignerState` ou um `RemoteRequest` serializado carrega, e o `json_encode()` mostra.
 
