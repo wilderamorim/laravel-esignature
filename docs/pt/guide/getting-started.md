@@ -28,7 +28,7 @@ AUTENTIQUE_TOKEN=your-token
 AUTENTIQUE_SANDBOX=true
 ```
 
-O `AUTENTIQUE_SANDBOX` é obrigatório e não tem valor padrão. O token e o endereço da API são os mesmos para documento de teste e de verdade, então uma opção esquecida criaria um documento real e cobrado.
+O `AUTENTIQUE_SANDBOX` é obrigatório e não tem valor padrão. O token e o endereço da API são os mesmos para documento de teste e de verdade, então o pacote não adivinha: sem a opção, ele lança `InvalidConfiguration` e não envia nada. Assim, esquecê-la não cria um documento real e cobrado.
 
 ::: danger O sandbox envia e-mail de verdade
 Um documento de teste também é entregue aos signatários. Use endereços seus.

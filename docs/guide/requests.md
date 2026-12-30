@@ -92,7 +92,7 @@ A signer needs at least one of name, email or phone. The other fields are option
 | `cpf` | Brazilian taxpayer number |
 | `role` | What the person does with the document. The default is `Role::Sign` |
 | `channel` | How the person is reached. Without it, the driver decides |
-| `order` | Position in the signing order, starting at 1. Equal values sign in parallel |
+| `order` | Position in the signing order, starting at 1. Equal values sign in parallel, where the driver allows it. [Autentique](./autentique) refuses them |
 
 ```php
 use ElePHPant\ESignature\Data\Signer;

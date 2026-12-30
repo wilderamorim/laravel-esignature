@@ -33,9 +33,15 @@ O `validate()` e o `submit()` conferem antes de qualquer envio:
 - sem canal, quem tem e-mail é convidado por e-mail, e quem só tem nome recebe um link. Telefone sem e-mail é recusado;
 - `DeliveryChannel::Email` exige e-mail. `DeliveryChannel::Link` exige nome e não aceita e-mail nem telefone;
 - WhatsApp e SMS são recusados, porque não foram testados;
-- `order` em todos os signatários, cada um diferente, ou em nenhum;
+- `order` em todos os signatários, cada um diferente, ou em nenhum. Ordem repetida ou parcial lança `UnsupportedFeature`;
+- `order` começa em 1;
+- nome de arquivo sem caractere de controle, como uma quebra de linha;
+- `cpf`, quando informado, com ao menos um dígito;
 - prazo no futuro;
-- `stopOnRejected: true` só com `refusable: true`.
+- `stopOnRejected: true` só com `refusable: true`;
+- nada de opções de outro driver.
+
+Um texto que não é UTF-8 válido lança `InvalidRequest` só no `submit()`, antes de qualquer envio. O `validate()` e o fake não o veem.
 
 ## Ordem e opções
 

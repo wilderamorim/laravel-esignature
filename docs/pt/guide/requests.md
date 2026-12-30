@@ -92,7 +92,7 @@ O signatário precisa de pelo menos um entre nome, e-mail e telefone. Os outros 
 | `cpf` | CPF |
 | `role` | O que a pessoa faz com o documento. O padrão é `Role::Sign` |
 | `channel` | Por onde a pessoa é chamada. Sem ele, o driver decide |
-| `order` | Posição na ordem de assinatura, começando em 1. Valores iguais assinam em paralelo |
+| `order` | Posição na ordem de assinatura, começando em 1. Valores iguais assinam em paralelo, onde o driver permitir. A [Autentique](./autentique) os recusa |
 
 ```php
 use ElePHPant\ESignature\Data\Signer;

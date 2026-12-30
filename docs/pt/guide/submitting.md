@@ -72,11 +72,13 @@ O `document_hashes` é o SHA-256 dos bytes que você entregou ao pacote. Não pr
 | `SubmissionStepCompleted` | O provedor criou o documento | Guardar o id remoto |
 | `SubmissionRejected` | O provedor com certeza não criou nada | Marcar a tentativa como recusada |
 
+Se um listener de `SubmissionStepCompleted` falhar, o `submit()` lança a exceção desse listener, mas o documento já foi criado e enviado. **Não envie de novo sem conferir**: procure o documento como explicado [abaixo](#quando-o-resultado-e-desconhecido). Guardar o que o `SubmissionStarted` entregou, e não deixar o job se repetir sozinho, protege você de um segundo documento cobrado.
+
 Um resultado desconhecido dispara só o `SubmissionStarted`. Um pedido barrado na validação ou nas opções da conexão não dispara nada.
 
 ## Quando o resultado é desconhecido
 
-Tempo esgotado, erro do servidor ou resposta ilegível lançam `UnknownOutcome`. No sandbox, uma requisição que estourou o tempo tinha criado o documento mesmo assim.
+Tempo esgotado, erro do servidor, um HTTP 408 ou 499, ou uma resposta ilegível lançam `UnknownOutcome`. No sandbox, uma requisição que estourou o tempo tinha criado o documento mesmo assim.
 
 <!-- php
 MockClient::destroyGlobal();

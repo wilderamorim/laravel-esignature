@@ -28,7 +28,7 @@ AUTENTIQUE_TOKEN=your-token
 AUTENTIQUE_SANDBOX=true
 ```
 
-`AUTENTIQUE_SANDBOX` is required and has no default. The token and the address of the API are the same for test and real documents, so a forgotten flag would create a real, billed document.
+`AUTENTIQUE_SANDBOX` is required and has no default. The token and the address of the API are the same for test and real documents, so the package does not guess: without the flag it raises `InvalidConfiguration` and sends nothing. That way, forgetting it cannot create a real, billed document.
 
 ::: danger The sandbox sends real email
 A test document is still delivered to its signers. Use addresses of your own.

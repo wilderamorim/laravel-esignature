@@ -72,11 +72,13 @@ A `Submission` is what your application stores. `id` is made by the package befo
 | `SubmissionStepCompleted` | The provider created the document | Store the remote id |
 | `SubmissionRejected` | The provider certainly created nothing | Mark the attempt as refused |
 
+If a listener of `SubmissionStepCompleted` fails, `submit()` throws the exception of that listener, but the document has already been created and sent. **Do not send again without checking**: look for it as described [below](#when-the-outcome-is-unknown). Keeping what `SubmissionStarted` gave you, and not letting a job retry by itself, protects you from a second, billed document.
+
 An unknown outcome dispatches only `SubmissionStarted`. A request that fails the validation or the settings of the connection dispatches nothing.
 
 ## When the outcome is unknown
 
-A timeout, a server error or an unreadable answer raise `UnknownOutcome`. In the sandbox, a request that timed out had still created the document.
+A timeout, a server error, an HTTP 408 or 499, or an unreadable answer raise `UnknownOutcome`. In the sandbox, a request that timed out had still created the document.
 
 <!-- php
 MockClient::destroyGlobal();

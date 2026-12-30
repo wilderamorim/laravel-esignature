@@ -72,4 +72,4 @@ try again in 21 seconds
 
 No exception of the HTTP client is attached, not even as `previous`, and no message has the token, an address or the body of an answer. To debug, reproduce the call in the sandbox.
 
-`codes` and `errors` keep only what looks like a code, such as `unavailable_credits` or `format_is_invalid`. Other texts of the provider are left out because they can quote the data you sent.
+From an answer of the provider, `codes` and `errors` keep only what looks like a code, such as `unavailable_credits` or `format_is_invalid`. Other texts of the provider are left out because they can quote the data you sent. The local validation writes sentences of its own in `errors`.

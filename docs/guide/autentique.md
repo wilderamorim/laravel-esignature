@@ -33,9 +33,15 @@ Nothing is released yet. The driver validates and sends. `resume()`, `find()` an
 - without a channel, a signer with an email is invited by email, and a signer with a name only gets a link. A phone without an email is refused;
 - `DeliveryChannel::Email` needs an email. `DeliveryChannel::Link` needs a name and takes no email or phone;
 - WhatsApp and SMS are refused, because they have not been tested;
-- `order` on every signer, each different, or on none;
+- `order` on every signer, each different, or on none. A repeated or partial order raises `UnsupportedFeature`;
+- `order` starts at 1;
+- a file name without control characters, such as a line break;
+- a `cpf`, when given, with at least one digit;
 - the deadline in the future;
-- `stopOnRejected: true` only with `refusable: true`.
+- `stopOnRejected: true` only with `refusable: true`;
+- no options of another driver.
+
+A text that is not valid UTF-8 raises `InvalidRequest` in `submit()` only, before anything is sent. `validate()` and the fake do not see it.
 
 ## Order and options
 

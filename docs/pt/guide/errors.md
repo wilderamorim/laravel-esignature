@@ -72,4 +72,4 @@ try again in 21 seconds
 
 Nenhuma exceção do cliente HTTP vai anexada, nem como `previous`, e nenhuma mensagem tem o token, um endereço ou o corpo de uma resposta. Para depurar, reproduza a chamada no sandbox.
 
-`codes` e `errors` guardam só o que tem cara de código, como `unavailable_credits` ou `format_is_invalid`. Os outros textos do provedor ficam de fora porque podem repetir os dados que você enviou.
+De uma resposta do provedor, `codes` e `errors` guardam só o que tem cara de código, como `unavailable_credits` ou `format_is_invalid`. Os outros textos do provedor ficam de fora porque podem repetir os dados que você enviou. A validação local escreve em `errors` frases próprias.
