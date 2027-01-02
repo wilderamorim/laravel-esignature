@@ -34,7 +34,12 @@ test('the installation example includes every environment setting', function (st
     preg_match('/```ini\n(.*?)\n```/s', (string) file_get_contents(Pages::ROOT.'/'.$path), $block);
     preg_match_all('/^([A-Z_]+)=/m', $block[1] ?? '', $keys);
 
-    expect($keys[1])->not->toBeEmpty()->toEqualCanonicalizing($settings[1]);
+    // The README is read on GitHub and Packagist, so it shows D4Sign only with the release of 0.2.0.
+    $expected = $path === 'README.md'
+        ? array_values(array_filter($settings[1], static fn (string $name): bool => ! str_starts_with($name, 'D4SIGN_')))
+        : $settings[1];
+
+    expect($keys[1])->not->toBeEmpty()->toEqualCanonicalizing($expected);
 })->with(['README.md', 'docs/guide/getting-started.md', 'docs/pt/guide/getting-started.md']);
 
 test('every exception is in the errors page', function (string $folder): void {

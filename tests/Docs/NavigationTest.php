@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use ElePHPant\ESignature\Tests\Docs\Pages;
 
-// The guide pages of version 0.1.
+// The guide pages.
 const GUIDE_PAGES = [
     'what-is-it', 'getting-started', 'choosing-a-provider',
     'requests', 'submitting', 'status-and-download', 'webhooks', 'errors',
-    'capabilities', 'autentique',
+    'capabilities', 'autentique', 'd4sign',
     'configuration', 'testing', 'custom-driver', 'ai-assistants',
     'security', 'limitations',
 ];

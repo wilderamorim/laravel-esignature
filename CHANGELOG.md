@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the `d4sign` connection and a D4Sign driver that reads a document with `find()`. It does not validate, submit, resume or download yet. If you published the configuration, copy the `d4sign` block into it.
 - Add the `CancelsRequests` capability and the `RequestCanceled` event, for providers that cancel requests. Autentique does neither.
 - Add `PartialSubmission`, raised when a submission sent in steps stops after the document was created. It extends `UnknownOutcome`, which is no longer `final`.
 - Accept an optional secret segment in the webhook route: `{path}/{connection}/{secret?}`. The current address and the route name stay.

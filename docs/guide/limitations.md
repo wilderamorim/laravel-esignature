@@ -8,7 +8,7 @@ This page lists what the package does not do and what has not been verified.
 
 ## Not in version 0.1
 
-- Providers other than Autentique. D4Sign is planned for 0.2.
+- Providers other than Autentique. D4Sign is planned for 0.2, and [its driver](./d4sign) only reads documents so far.
 - More than one file per request, and HTML or Markdown as input.
 - Signature position, templates, embedded signing, biometrics, SMS verification and ICP-Brasil certificates.
 - Blank and black endorsement, reminders and organization management.

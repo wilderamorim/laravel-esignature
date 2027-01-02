@@ -11,6 +11,7 @@ use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Submission;
 use ElePHPant\ESignature\Drivers\Autentique\AutentiqueDriver;
+use ElePHPant\ESignature\Drivers\D4Sign\D4SignDriver;
 use ElePHPant\ESignature\Enums\Artifact;
 use ElePHPant\ESignature\Exceptions\InvalidConfiguration;
 use Illuminate\Contracts\Foundation\Application;
@@ -31,10 +32,12 @@ class ESignatureManager
     public function __construct(private readonly Application $app)
     {
         // The drivers of the package. Set here and not with extend(), which the fake overrides.
-        $this->factories['autentique'] = static function (Application $app, #[SensitiveParameter] array $config, string $name): Driver {
-            /** @var array<string, mixed> $config */
-            return new AutentiqueDriver($name, $config);
-        };
+        foreach (['autentique' => AutentiqueDriver::class, 'd4sign' => D4SignDriver::class] as $driver => $class) {
+            $this->factories[$driver] = static function (Application $app, #[SensitiveParameter] array $config, string $name) use ($class): Driver {
+                /** @var array<string, mixed> $config */
+                return new $class($name, $config);
+            };
+        }
     }
 
     /**

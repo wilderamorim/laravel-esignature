@@ -22,6 +22,8 @@ This creates `config/esignature.php` with the content below. Tokens and secrets 
 
 <<< ../../config/esignature.php
 
+The [D4Sign](./d4sign#settings) connection only reads documents so far. If you published the file before it existed, copy its block into `connections`.
+
 `ESIGNATURE_CONNECTION` selects the default connection. For [Autentique](./autentique#settings), `reconcile_skew` sets the clock tolerance in seconds for `resume()`. Each connection has its own `webhook.secrets`. The top-level `webhooks` settings control whether Laravel registers the [route](./webhooks), its path and its middleware.
 
 ## Connections

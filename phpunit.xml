@@ -12,6 +12,10 @@
          displayDetailsOnTestsThatTriggerNotices="true"
          displayDetailsOnTestsThatTriggerWarnings="true"
          beStrictAboutOutputDuringTests="true">
+    <!-- The whole suite needs more than the 128M of a default PHP. -->
+    <php>
+        <ini name="memory_limit" value="512M"/>
+    </php>
     <testsuites>
         <testsuite name="ESignature">
             <directory>tests</directory>

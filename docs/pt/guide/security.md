@@ -14,9 +14,15 @@ O token da API lê e cria documentos da sua conta. Cada segredo de webhook permi
 AUTENTIQUE_TOKEN=
 AUTENTIQUE_WEBHOOK_SECRET_DOCUMENT=
 AUTENTIQUE_WEBHOOK_SECRET_SIGNATURE=
+D4SIGN_TOKEN_API=
+D4SIGN_CRYPT_KEY=
+D4SIGN_WEBHOOK_SECRET=
+D4SIGN_MAC_SECRET=
 ```
 
 O pacote envia o token só para o `endpoint` da conexão, que precisa ser `https`, e não segue redirecionamento. Ele não envia o token para o endereço de um arquivo. O dump do driver e do conector não mostra o token nem os segredos.
+
+A [D4Sign](./d4sign) recebe `tokenAPI` e `cryptKey` na query string de toda requisição, e não num cabeçalho. O pacote deixa as duas fora das exceções, dos dumps e dos objetos serializados, mas um middleware global do Saloon, o Telescope, o Nightwatch, um agente de APM ou um proxy enxergam a URL inteira. Um log vazado é uma chave vazada: filtre a query string.
 
 Eles continuam em texto puro na configuração da sua aplicação: o `config('esignature')`, o arquivo de configuração em cache e qualquer ferramenta que mostre a configuração revelam os valores. Se você guarda um token por tenant, criptografe no banco.
 
@@ -59,6 +65,8 @@ Os dumps mascaram os dados pessoais dos signatários, mas não tudo: veja [Limit
 | `resume()` | O título e a pasta, para buscar, ou o id, para ler |
 | `find()` e `download()` | O id do documento |
 
+À D4Sign, o `find()` envia o id do documento e as chaves da conta.
+
 Envie só o que a assinatura precisa. Nos webhooks o provedor devolve mais do que você enviou. Um documento de sandbox chega a pessoas de verdade: use endereços e números seus.
 
 Com WhatsApp ou SMS, o provedor escreve para o número que estiver no pedido e pode gastar crédito da sua conta. Decida na sua aplicação quem pode enviar, com que frequência e para quais números.
@@ -69,7 +77,7 @@ O mascaramento do pacote não alcança uma ferramenta que grava o tráfego ou l�
 
 | O que a ferramenta grava | O que pode ir junto |
 |---|---|
-| Chamadas que saem, como por um middleware global do Saloon, pelo plugin Laravel ou pelo HTTP sender do Saloon, ou por um agente de APM | O token, o arquivo, os dados dos signatários, links de assinatura e endereços de arquivo |
+| Chamadas que saem, como por um middleware global do Saloon, pelo plugin Laravel ou pelo HTTP sender do Saloon, ou por um agente de APM | O token (na D4Sign, as duas chaves, que vão na URL), o arquivo, os dados dos signatários, links de assinatura e endereços de arquivo |
 | Requisições que chegam | O corpo inteiro do webhook e o cabeçalho da assinatura, antes de o pacote ler |
 | Eventos e jobs em fila | Os dados do envio, dos signatários e, nos eventos, o `raw` |
 | Páginas de erro e rastreadores de erro | Corpos de requisição e variáveis. Mantenha `APP_DEBUG=false` em produção |

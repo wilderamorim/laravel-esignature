@@ -8,7 +8,7 @@ Esta página lista o que o pacote não faz e o que não foi verificado.
 
 ## Fora da versão 0.1
 
-- Provedores além da Autentique. A D4Sign está planejada para a 0.2.
+- Provedores além da Autentique. A D4Sign está planejada para a 0.2, e [o driver dela](./d4sign) por enquanto só consulta documentos.
 - Mais de um arquivo por pedido, e HTML ou Markdown como entrada.
 - Posição da assinatura, templates, assinatura embutida, biometria, verificação por SMS e certificado ICP-Brasil.
 - Endosso em branco e em preto, lembretes e gestão de organização.

@@ -8,6 +8,8 @@ Todo driver implementa `Driver`. O que só alguns provedores fazem é uma interf
 
 <!--@include: ../../parts/pt/capabilities.md-->
 
+A tabela mostra os métodos que um driver tem. O driver da [D4Sign](./d4sign) está em construção: `validate()`, `submit()`, `resume()` e `download()` dele ainda lançam `UnsupportedFeature`.
+
 Pergunte antes de usar:
 
 ```php

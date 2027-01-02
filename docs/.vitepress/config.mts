@@ -36,7 +36,7 @@ function sidebar(
         page(text.errors, 'errors'),
       ],
     },
-    { text: text.providers, items: [page(text.capabilities, 'capabilities'), page('Autentique', 'autentique')] },
+    { text: text.providers, items: [page(text.capabilities, 'capabilities'), page('Autentique', 'autentique'), page('D4Sign', 'd4sign')] },
     {
       text: text.project,
       items: [
@@ -109,9 +109,9 @@ function edition(language: 'en' | 'pt'): Edition {
         sections,
         title: 'Laravel eSignature',
         summary:
-          'Laravel package (elephpant/laravel-esignature) that sends a PDF for electronic signature, follows who signed, downloads the files and receives webhooks. Version 0.1 has a driver for Autentique.',
+          'Laravel package (elephpant/laravel-esignature) that sends a PDF for electronic signature, follows who signed, downloads the files and receives webhooks. The driver for Autentique does everything above; the one for D4Sign only reads documents so far.',
         notes: [
-          'Requires PHP 8.3 or newer and Laravel 12 or 13. Autentique is the only provider implemented.',
+          'Requires PHP 8.3 or newer and Laravel 12 or 13. Autentique is complete; D4Sign only has `find()` so far.',
           'Never call `submit()` again after `UnknownOutcome`: the document may already exist. Test with `ESignature::fake()`, since `Http::fake()` does not reach the package. The `sandbox` setting is required and the sandbox sends real messages.',
         ],
         other: { heading: 'Optional', text: 'This documentation in Portuguese', path: 'pt/llms.txt' },
@@ -121,9 +121,9 @@ function edition(language: 'en' | 'pt'): Edition {
         sections,
         title: 'Laravel eSignature',
         summary:
-          'Pacote Laravel (elephpant/laravel-esignature) que envia um PDF para assinatura eletrônica, acompanha quem assinou, baixa os arquivos e recebe webhooks. A versão 0.1 tem driver para a Autentique.',
+          'Pacote Laravel (elephpant/laravel-esignature) que envia um PDF para assinatura eletrônica, acompanha quem assinou, baixa os arquivos e recebe webhooks. O driver da Autentique faz tudo isso; o da D4Sign por enquanto só consulta documentos.',
         notes: [
-          'Precisa do PHP 8.3 ou mais novo e do Laravel 12 ou 13. A Autentique é o único provedor implementado.',
+          'Precisa do PHP 8.3 ou mais novo e do Laravel 12 ou 13. A Autentique está completa; a D4Sign por enquanto só tem `find()`.',
           'Nunca chame `submit()` de novo depois de um `UnknownOutcome`: o documento pode já existir. Teste com `ESignature::fake()`, porque o `Http::fake()` não alcança o pacote. A configuração `sandbox` é obrigatória e o sandbox envia mensagens de verdade.',
         ],
         other: { heading: 'Optional', text: 'Esta documentação em inglês', path: 'llms.txt' },

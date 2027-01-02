@@ -57,7 +57,7 @@ pending: 0 of 1 signed
 | Provedor | País | Versão | Situação |
 |---|---|---|---|
 | [Autentique](https://www.autentique.com.br) | Brasil | 0.1 | Implementado |
-| [D4Sign](https://d4sign.com.br) | Brasil | 0.2 | Ainda não implementado (pesquisado e testado no sandbox dele em dezembro de 2026) |
+| [D4Sign](https://d4sign.com.br) | Brasil | 0.2 | Em andamento: só consulta documentos |
 | [Clicksign](https://www.clicksign.com) | Brasil | A definir | Não implementado |
 | [ZapSign](https://zapsign.com.br) | Brasil | A definir | Não implementado |
 | [DocuSign](https://www.docusign.com) | Estados Unidos | A definir | Não implementado |

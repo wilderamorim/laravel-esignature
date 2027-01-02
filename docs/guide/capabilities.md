@@ -8,6 +8,8 @@ Every driver implements `Driver`. What only some providers can do is a separate 
 
 <!--@include: ../parts/en/capabilities.md-->
 
+The table shows the methods a driver has. The [D4Sign](./d4sign) driver is being built: its `validate()`, `submit()`, `resume()` and `download()` still raise `UnsupportedFeature`.
+
 Ask before you use one:
 
 ```php
