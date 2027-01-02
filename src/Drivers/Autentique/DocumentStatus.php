@@ -46,7 +46,8 @@ final class DocumentStatus
      * does not cancel: a deleted document can still be signed.
      *
      * @param  array<mixed>  $document
-     * @return ?array{int, int, int} signatures, signed and rejected
+     *
+     * @phpstan-return ?array{int, int, int} signatures, signed and rejected
      */
     private static function counters(array $document): ?array
     {

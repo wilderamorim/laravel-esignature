@@ -117,7 +117,7 @@ final readonly class Client
     }
 
     /**
-     * @return array{int, mixed, mixed} the status, the decoded body and the Retry-After header
+     * @phpstan-return array{int, mixed, mixed} the status, the decoded body and the Retry-After header
      *
      * @throws UnknownOutcome
      */

@@ -25,7 +25,8 @@ final readonly class ResponseReader
     /**
      * @param  Closure(): Response  $send
      * @param  ?DownloadBuffer  $buffer  where a file is written, within its limit
-     * @return array{int, string, mixed} the status, the body and the Retry-After header
+     *
+     * @phpstan-return array{int, string, mixed} the status, the body and the Retry-After header
      *
      * @throws ProviderUnavailable|DownloadTooLarge
      */
@@ -59,7 +60,7 @@ final readonly class ResponseReader
     }
 
     /**
-     * @return array{int, string, mixed} the error answer that the buffer saw before the failure
+     * @phpstan-return array{int, string, mixed} the error answer that the buffer saw before the failure
      */
     private function failed(?DownloadBuffer $buffer): array
     {
