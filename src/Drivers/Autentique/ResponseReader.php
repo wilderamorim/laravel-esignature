@@ -18,9 +18,9 @@ use Throwable;
  *
  * @internal
  */
-final class ResponseReader
+final readonly class ResponseReader
 {
-    public function __construct(private readonly string $connection) {}
+    public function __construct(private string $connection) {}
 
     /**
      * @param  Closure(): Response  $send

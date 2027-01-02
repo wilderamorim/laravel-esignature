@@ -17,12 +17,12 @@ use InvalidArgumentException;
  *
  * @internal
  */
-final class FakeAnswer
+final readonly class FakeAnswer
 {
     public function __construct(
-        private readonly SignerStatus $answer,
-        private readonly ?string $signerId,
-        private readonly ?string $reason = null,
+        private SignerStatus $answer,
+        private ?string $signerId,
+        private ?string $reason = null,
     ) {}
 
     /**

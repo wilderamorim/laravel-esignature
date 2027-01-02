@@ -22,7 +22,7 @@ use SensitiveParameter;
  *
  * @internal
  */
-final class WebhookEvents
+final readonly class WebhookEvents
 {
     private const DOCUMENT_TYPES = ['document.created', 'document.updated', 'document.deleted', 'document.finished'];
 
@@ -45,21 +45,21 @@ final class WebhookEvents
     ];
 
     /** @var array<mixed> */
-    private readonly array $raw;
+    private array $raw;
 
     /** @var array<mixed> */
-    private readonly array $data;
+    private array $data;
 
-    private readonly string $type;
+    private string $type;
 
-    private readonly ?string $id;
+    private ?string $id;
 
-    private readonly ?DateTimeImmutable $occurredAt;
+    private ?DateTimeImmutable $occurredAt;
 
-    private readonly string $dedupKey;
+    private string $dedupKey;
 
     public function __construct(
-        private readonly string $connection,
+        private string $connection,
         #[SensitiveParameter]
         string $body,
     ) {

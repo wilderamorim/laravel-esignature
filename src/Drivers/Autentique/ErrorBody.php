@@ -12,15 +12,15 @@ use SensitiveParameter;
  *
  * @internal
  */
-final class ErrorBody
+final readonly class ErrorBody
 {
     private const ACCOUNT_CODES = ['unavailable_credits', 'unavailable_verifications_credits', 'unauthorized'];
 
     /** @var array<mixed> */
-    private readonly array $body;
+    private array $body;
 
     /** @var list<mixed> */
-    private readonly array $errors;
+    private array $errors;
 
     /**
      * @param  mixed  $body  the decoded JSON, or null when it could not be read
@@ -36,17 +36,10 @@ final class ErrorBody
      */
     public function codes(): array
     {
-        $codes = [];
-
-        foreach ($this->errors as $error) {
-            $message = is_array($error) ? $error['message'] ?? null : null;
-
-            if (is_string($message) && preg_match('/^[a-z0-9_]{1,64}$/D', $message) === 1) {
-                $codes[] = $message;
-            }
-        }
-
-        return $codes;
+        return array_values(array_filter(
+            $this->messages(),
+            static fn (string $message): bool => preg_match('/^[a-z0-9_]{1,64}$/D', $message) === 1,
+        ));
     }
 
     public function concernsAccount(): bool
@@ -66,16 +59,31 @@ final class ErrorBody
      */
     public function isUnknownDocument(): bool
     {
-        foreach ($this->errors as $error) {
-            $message = is_array($error) ? $error['message'] ?? null : null;
-
-            if (is_string($message)
-                && ($message === 'document_not_found' || str_starts_with($message, 'Variable "$id" got invalid value'))) {
+        foreach ($this->messages() as $message) {
+            if ($message === 'document_not_found' || str_starts_with($message, 'Variable "$id" got invalid value')) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * @return list<string> the texts of the errors, as the provider wrote them
+     */
+    private function messages(): array
+    {
+        $messages = [];
+
+        foreach ($this->errors as $error) {
+            $message = is_array($error) ? $error['message'] ?? null : null;
+
+            if (is_string($message)) {
+                $messages[] = $message;
+            }
+        }
+
+        return $messages;
     }
 
     /**

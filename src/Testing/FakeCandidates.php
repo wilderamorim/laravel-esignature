@@ -19,15 +19,15 @@ use Illuminate\Support\Str;
  *
  * @internal
  */
-final class FakeCandidates
+final readonly class FakeCandidates
 {
     /** The seconds of clock difference that resume() tolerates, as in the configuration of Autentique. */
     private const RECONCILE_SKEW = 300;
 
     public function __construct(
-        private readonly ESignatureFake $fake,
-        private readonly Submission $submission,
-        private readonly SignatureRequest $request,
+        private ESignatureFake $fake,
+        private Submission $submission,
+        private SignatureRequest $request,
     ) {}
 
     /**

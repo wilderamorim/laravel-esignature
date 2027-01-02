@@ -13,7 +13,7 @@ use SensitiveParameterValue;
  *
  * @internal
  */
-final class AutentiqueSettings
+final readonly class AutentiqueSettings
 {
     private const ENDPOINT = 'https://api.autentique.com.br/v2/graphql';
 
@@ -24,13 +24,13 @@ final class AutentiqueSettings
     private const RECONCILE_SKEW = 300;
 
     /** A wrapper that no dump opens: the settings hold the token and the webhook secrets. */
-    private readonly SensitiveParameterValue $config;
+    private SensitiveParameterValue $config;
 
     /**
      * @param  array<string, mixed>  $config
      */
     public function __construct(
-        private readonly string $connection,
+        private string $connection,
         #[SensitiveParameter]
         array $config,
     ) {
