@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ElePHPant\ESignature\Build\Docs;
 
+use ElePHPant\ESignature\Contracts\Capabilities\CancelsRequests;
 use ElePHPant\ESignature\Contracts\Capabilities\ReceivesWebhooks;
 use ElePHPant\ESignature\Contracts\Driver;
 use ElePHPant\ESignature\Drivers\Autentique\AutentiqueDriver;
@@ -26,6 +27,7 @@ final readonly class Capabilities
         'resume' => ['Resume an unanswered submission', 'Retomar um envio sem resposta'],
         'find' => ['Read the state of a request', 'Consultar o estado de um pedido'],
         'download' => ['Download the files', 'Baixar os arquivos'],
+        CancelsRequests::class => ['Cancel a request (`CancelsRequests`)', 'Cancelar um pedido (`CancelsRequests`)'],
         ReceivesWebhooks::class => ['Receive webhooks (`ReceivesWebhooks`)', 'Receber webhooks (`ReceivesWebhooks`)'],
     ];
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ElePHPant\ESignature\Drivers\Autentique;
+namespace ElePHPant\ESignature\Transport;
 
 use Closure;
 use ElePHPant\ESignature\Exceptions\DownloadTooLarge;
@@ -11,6 +11,7 @@ use GuzzleHttp\Psr7\Utils;
 use Saloon\Exceptions\NoMockResponseFoundException;
 use Saloon\Exceptions\StrayRequestException;
 use Saloon\Http\Response;
+use Saloon\Http\SoloRequest;
 use Throwable;
 
 /**
@@ -20,7 +21,32 @@ use Throwable;
  */
 final readonly class ResponseReader
 {
-    public function __construct(private string $connection) {}
+    /**
+     * @param  string  $provider  the name of the provider in the messages
+     */
+    public function __construct(
+        private string $provider,
+        private string $connection,
+    ) {}
+
+    /**
+     * Downloads the file of a request, keeping no more than the limit during the transfer.
+     *
+     * @phpstan-return array{int, string, mixed} the status, the file and the Retry-After header
+     *
+     * @throws ProviderUnavailable|DownloadTooLarge
+     */
+    public function download(SoloRequest $request, int $maxBytes): array
+    {
+        $buffer = new DownloadBuffer($maxBytes);
+        $request->config()->merge(['sink' => $buffer, 'on_headers' => $buffer->checkHeaders(...)]);
+
+        try {
+            return $this->read(static fn (): Response => $request->send(), $buffer);
+        } finally {
+            $buffer->close();
+        }
+    }
 
     /**
      * @param  Closure(): Response  $send
@@ -78,6 +104,6 @@ final readonly class ResponseReader
             );
         }
 
-        throw new ProviderUnavailable('Autentique did not answer.', null, $this->connection);
+        throw new ProviderUnavailable("{$this->provider} did not answer.", null, $this->connection);
     }
 }

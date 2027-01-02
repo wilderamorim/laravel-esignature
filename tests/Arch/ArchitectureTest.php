@@ -14,7 +14,7 @@ use Saloon\Traits\Plugins\AlwaysThrowOnErrors;
 $namespace = 'ElePHPant\ESignature';
 $source = dirname(__DIR__, 2).'/src';
 
-foreach (['Contracts', 'Data', 'Enums', 'Events', 'Exceptions'] as $folder) {
+foreach (['Contracts', 'Data', 'Enums', 'Events', 'Exceptions', 'Transport'] as $folder) {
     arch("{$folder} does not use the drivers")
         ->expect("{$namespace}\\{$folder}")
         ->not->toUse("{$namespace}\\Drivers");
@@ -113,13 +113,13 @@ function sourceClasses(string $folder): array
     return $classes;
 }
 
-test('only the drivers and the testing helpers use Saloon', function () use ($namespace, $source): void {
+test('only the drivers, the transport and the testing helpers use Saloon', function () use ($namespace, $source): void {
     $entries = array_map(static fn (string $path): string => basename($path, '.php'), [
         ...(glob($source.'/*', GLOB_ONLYDIR) ?: []),
         ...(glob($source.'/*.php') ?: []),
     ]);
 
-    foreach (array_diff($entries, ['Drivers', 'Testing']) as $entry) {
+    foreach (array_diff($entries, ['Drivers', 'Testing', 'Transport']) as $entry) {
         expect("{$namespace}\\{$entry}")->not->toUse('Saloon');
     }
 
@@ -131,10 +131,10 @@ arch('src does not use the HTTP client of Laravel')
     ->not->toUse(['Illuminate\Http\Client', 'Illuminate\Support\Facades\Http'])
     ->ignoring(["{$namespace}\\Tests", "{$namespace}\\Build"]);
 
-test('connectors and requests of the drivers neither retry nor throw by themselves', function (): void {
+test('connectors and requests of the drivers and the transport neither retry nor throw by themselves', function (): void {
     $broken = [];
 
-    foreach (sourceClasses('Drivers') as $class) {
+    foreach ([...sourceClasses('Drivers'), ...sourceClasses('Transport')] as $class) {
         if (! $class->isSubclassOf(Connector::class) && ! $class->isSubclassOf(Request::class)) {
             continue;
         }

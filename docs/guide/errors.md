@@ -16,6 +16,7 @@ Every exception of the package extends `ESignatureException`, which has the publ
 | `RateLimited` | Too many requests | `retryAfter` in seconds, if provided | Check a submission with `resume()` first |
 | `DownloadTooLarge` | The file exceeds `max_download_bytes` | `maxBytes` | Review the download limit first |
 | `UnknownOutcome` | The document may or may not have been created | `submission`, `candidates` | **Never with `submit()`** |
+| `PartialSubmission` | A submission sent in steps stopped after the document was created | `submission`, `reason`, `retryAfter` | **Never with `submit()`**: use `resume()` |
 | `ProviderUnavailable` | A read failed | `httpStatus` | Yes |
 | `RequestNotFound` | The provider does not know the id, or the document was deleted | `reference` | No |
 | `ArtifactNotAvailable` | The file is not available | `artifact` | Later, unless the document ended without it |
@@ -24,6 +25,14 @@ Every exception of the package extends `ESignatureException`, which has the publ
 `find()`, `download()` and `resume()` can raise `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` and `ProviderRejected`. Only `download()` raises `ArtifactNotAvailable` or `DownloadTooLarge`. See [Status and download](./status-and-download). `InvalidWebhook` comes from `handleWebhook()`. The route of the package turns it into a 401 and does not log it, so a wrong secret shows up as refused deliveries at the provider. See [Webhooks](./webhooks).
 
 We saw HTTP 429 on reads in the sandbox on 2026-12-29. We could not verify whether Autentique always rejects a submission before creating the document. If `submit()` raises `RateLimited`, wait for `retryAfter` when available. Then call [`resume()`](./submitting#resume) with the submission saved from `SubmissionStarted` and the original request. Check the candidates in `UnknownOutcome`. An empty list does not prove that nothing was created. Confirm with Autentique before sending again.
+
+## A submission that stopped halfway
+
+`PartialSubmission` extends `UnknownOutcome`, so a `catch (UnknownOutcome)` you already have also takes it. The document exists at the provider: do not call `submit()` again. Wait for `retryAfter` when it is set, then call [`resume()`](./submitting#resume) with the saved submission and the original request.
+
+`reason` says why the next step did not happen: `rate_limited`, `rejected`, `account` or `unknown`. It can be null.
+
+Autentique creates and sends a document in one call and does not raise it.
 
 ## Catch them
 

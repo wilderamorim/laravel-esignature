@@ -32,13 +32,17 @@ function enableWebhooks(mixed $enabled = true): void
  * @param  array<mixed>  $payload
  * @return TestResponse<Response>
  */
-function postWebhook(array $payload, ?string $secret = Webhooks::SIGNATURE_SECRET, string $connection = 'autentique'): TestResponse
-{
+function postWebhook(
+    array $payload,
+    ?string $secret = Webhooks::SIGNATURE_SECRET,
+    string $connection = 'autentique',
+    string $segment = '',
+): TestResponse {
     $request = Webhooks::request($payload, $secret);
 
     return call(
         'POST',
-        "/esignature/webhooks/{$connection}",
+        "/esignature/webhooks/{$connection}{$segment}",
         server: $request->server->all(),
         content: $request->getContent(),
     );
@@ -57,7 +61,7 @@ test('the route is outside the web group and takes the middleware of the configu
 
     $route = Route::getRoutes()->getByName('esignature.webhook');
 
-    expect($route?->uri())->toBe('esignature/webhooks/{connection}')
+    expect($route?->uri())->toBe('esignature/webhooks/{connection}/{secret?}')
         ->and($route?->methods())->toBe(['POST'])
         ->and($route?->gatherMiddleware())->toBe(['throttle:60,1']);
 })->with([true, '1', 'true']);
@@ -73,7 +77,7 @@ test('the path of the configuration is used', function (): void {
     config()->set('esignature.webhooks.path', 'hooks/signatures/');
     enableWebhooks();
 
-    expect(Route::getRoutes()->getByName('esignature.webhook')?->uri())->toBe('hooks/signatures/{connection}');
+    expect(Route::getRoutes()->getByName('esignature.webhook')?->uri())->toBe('hooks/signatures/{connection}/{secret?}');
 });
 
 test('a verified webhook answers 200 and dispatches its events', function (): void {
@@ -134,4 +138,44 @@ test('a listener that fails answers 500, so the provider sends it again', functi
     });
 
     postWebhook(Webhooks::payload('signature.accepted', Webhooks::signature()))->assertInternalServerError();
+});
+
+test('the address takes an optional secret segment, and the address without it keeps working', function (string $segment): void {
+    enableWebhooks();
+    Event::fake();
+
+    postWebhook(Webhooks::payload('signature.accepted', Webhooks::signature()), segment: $segment)->assertOk();
+
+    Event::assertDispatched(SignerSigned::class, 1);
+})->with(['without' => '', 'trailing slash' => '/', 'with' => '/url-secret']);
+
+test('the secret segment replaces no verification of the driver', function (): void {
+    enableWebhooks();
+
+    postWebhook(Webhooks::payload('signature.accepted', Webhooks::signature()), null, segment: '/url-secret')
+        ->assertUnauthorized()
+        ->assertContent('');
+});
+
+test('a driver reads the secret segment from the request', function (): void {
+    enableWebhooks();
+
+    $route = Route::getRoutes()->match(Illuminate\Http\Request::create('/esignature/webhooks/autentique/url-secret', 'POST'));
+
+    expect($route->parameter('secret'))->toBe('url-secret');
+});
+
+test('a connection that is not configured answers 404 with a secret segment too', function (): void {
+    enableWebhooks();
+
+    postWebhook(Webhooks::payload('signature.accepted', Webhooks::signature()), connection: 'missing', segment: '/url-secret')
+        ->assertNotFound();
+});
+
+test('the named route is built with and without the secret', function (): void {
+    enableWebhooks();
+
+    expect(route('esignature.webhook', ['connection' => 'autentique'], false))->toBe('/esignature/webhooks/autentique')
+        ->and(route('esignature.webhook', ['connection' => 'autentique', 'secret' => 'url-secret'], false))
+        ->toBe('/esignature/webhooks/autentique/url-secret');
 });
