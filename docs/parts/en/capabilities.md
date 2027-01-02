@@ -5,4 +5,5 @@
 | Resume an unanswered submission | Yes |
 | Read the state of a request | Yes |
 | Download the files | Yes |
+| Cancel a request (`CancelsRequests`) | No |
 | Receive webhooks (`ReceivesWebhooks`) | Yes |

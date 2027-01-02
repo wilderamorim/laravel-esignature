@@ -22,7 +22,9 @@ return [
 ];
 ```
 
-Isso registra `POST /esignature/webhooks/{connection}`, com o nome `esignature.webhook`, fora do grupo `web`, então não há sessão nem token CSRF. Ponha em `middleware` o que quiser, como um limite de requisições.
+Isso registra `POST /esignature/webhooks/{connection}/{secret?}`, com o nome `esignature.webhook`, fora do grupo `web`, então não há sessão nem token CSRF. Ponha em `middleware` o que quiser, como um limite de requisições.
+
+O último trecho é opcional e existe para um driver que autentica o webhook por um segredo no endereço. O driver da Autentique não o lê: use `/esignature/webhooks/autentique`.
 
 | Resposta | Quando |
 |---|---|
@@ -54,6 +56,7 @@ O driver calcula o HMAC-SHA256 do corpo original com cada segredo preenchido e c
 |---|---|---|
 | `RequestUpdated` | `document.created`, `.updated`, `.deleted`, `signature.created`, `.updated`, `.deleted` | `request`, um `RemoteRequest`, só num tipo `document.*` |
 | `RequestCompleted` | `document.finished` | `request` |
+| `RequestCanceled` | nenhum da Autentique, que não o produz | `request`, que pode ser nulo |
 | `SignerViewed` | `signature.viewed` | `signer`, um `SignerState` |
 | `SignerSigned` | `signature.accepted` | `signer` |
 | `SignerDeclined` | `signature.rejected` | `signer`, com `declineReason` |

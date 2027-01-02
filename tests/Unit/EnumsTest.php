@@ -27,4 +27,4 @@ test('the types left out of this version do not exist', function (string $name):
 
         expect(class_exists($type) || interface_exists($type) || enum_exists($type))->toBeFalse($type);
     }
-})->with(['AuthFactor', 'IdentityCheck', 'SigningMethod', 'SigningLink', 'PartialSubmission']);
+})->with(['AuthFactor', 'IdentityCheck', 'SigningMethod', 'SigningLink']);

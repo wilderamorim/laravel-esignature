@@ -11,6 +11,7 @@ declare(strict_types=1);
 const TARGETS = [
     'ResponseMapper', 'DocumentStatus', 'ErrorMapper', 'ErrorBody', 'PayloadBuilder', 'Reconciler', 'WebhookHandler',
     'WebhookEvents', 'DownloadBuffer',
+    'ResponseReader',
 ];
 
 $root = dirname(__DIR__);

@@ -16,6 +16,7 @@ Toda exceção do pacote estende `ESignatureException`, que tem o público `conn
 | `RateLimited` | Requisições demais | `retryAfter` em segundos, se informado | Confira o envio com `resume()` antes |
 | `DownloadTooLarge` | O arquivo ultrapassa `max_download_bytes` | `maxBytes` | Confira o limite de download antes |
 | `UnknownOutcome` | O documento pode ou não ter sido criado | `submission`, `candidates` | **Nunca com `submit()`** |
+| `PartialSubmission` | Um envio em passos parou depois de o documento ter sido criado | `submission`, `reason`, `retryAfter` | **Nunca com `submit()`**: use `resume()` |
 | `ProviderUnavailable` | Uma leitura falhou | `httpStatus` | Sim |
 | `RequestNotFound` | O provedor não conhece o id, ou o documento foi excluído | `reference` | Não |
 | `ArtifactNotAvailable` | O arquivo não está disponível | `artifact` | Depois, a menos que o documento tenha terminado sem ele |
@@ -24,6 +25,14 @@ Toda exceção do pacote estende `ESignatureException`, que tem o público `conn
 `find()`, `download()` e `resume()` podem lançar `RequestNotFound`, `ProviderUnavailable`, `RateLimited`, `PlanOrPermission` e `ProviderRejected`. Só o `download()` lança `ArtifactNotAvailable` ou `DownloadTooLarge`. Veja [Status e download](./status-and-download). O `InvalidWebhook` vem do `handleWebhook()`. A rota do pacote o transforma em 401 e não o registra em log, então um segredo errado aparece como entregas recusadas no provedor. Veja [Webhooks](./webhooks).
 
 No sandbox em 29/12/2026, vimos HTTP 429 em consultas. Não confirmamos se a Autentique sempre recusa o envio antes de criar o documento. Se `submit()` lançar `RateLimited`, aguarde o prazo de `retryAfter` quando informado. Depois, chame [`resume()`](./submitting#retomar) com a submissão guardada em `SubmissionStarted` e o pedido original. Confira os candidatos de `UnknownOutcome`. Uma lista vazia não prova que nada foi criado. Confirme na Autentique antes de reenviar.
+
+## Um envio que parou no meio
+
+`PartialSubmission` estende `UnknownOutcome`, então um `catch (UnknownOutcome)` que você já tem também a pega. O documento existe no provedor: não chame `submit()` de novo. Aguarde o `retryAfter` quando houver e chame [`resume()`](./submitting#retomar) com a submissão guardada e o pedido original.
+
+`reason` diz por que o passo seguinte não aconteceu: `rate_limited`, `rejected`, `account` ou `unknown`. Pode ser nulo.
+
+A Autentique cria e envia o documento numa chamada só e não a lança.
 
 ## Tratar
 

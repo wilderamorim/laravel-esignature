@@ -10,6 +10,7 @@ use ElePHPant\ESignature\Exceptions\ESignatureException;
 use ElePHPant\ESignature\Exceptions\InvalidConfiguration;
 use ElePHPant\ESignature\Exceptions\InvalidRequest;
 use ElePHPant\ESignature\Exceptions\InvalidWebhook;
+use ElePHPant\ESignature\Exceptions\PartialSubmission;
 use ElePHPant\ESignature\Exceptions\PlanOrPermission;
 use ElePHPant\ESignature\Exceptions\ProviderRejected;
 use ElePHPant\ESignature\Exceptions\ProviderUnavailable;
@@ -35,6 +36,10 @@ test('an exception carries its public data and nothing chained', function (ESign
         fn () => new UnknownOutcome('Message', submission(), [new RequestReference('autentique', 'a')]),
         fn () => ['submission' => submission(), 'candidates' => [new RequestReference('autentique', 'a')]],
     ],
+    'partial' => [
+        fn () => new PartialSubmission('Message', submission(), 'rate_limited', 60),
+        fn () => ['submission' => submission(), 'candidates' => [], 'reason' => 'rate_limited', 'retryAfter' => 60],
+    ],
     'unavailable' => [fn () => new ProviderUnavailable('Message', 503, 'autentique'), ['httpStatus' => 503]],
     'not found' => [
         fn () => new RequestNotFound('Message', new RequestReference('autentique', 'a')),
@@ -51,10 +56,10 @@ test('an explicit connection wins over the one of the data', function (): void {
         ->and((new RequestNotFound('Message', new RequestReference('a', 'b'), 'other'))->connection)->toBe('other');
 });
 
-test('each exception declares its own constructor, and a partial submission does not exist', function (): void {
+test('each exception declares its own constructor', function (): void {
     $files = glob(dirname(__DIR__, 3).'/src/Exceptions/*.php') ?: [];
 
-    expect($files)->toHaveCount(13);
+    expect($files)->toHaveCount(14);
 
     foreach ($files as $file) {
         /** @var class-string $class */
@@ -64,6 +69,22 @@ test('each exception declares its own constructor, and a partial submission does
         expect($reflection->getConstructor()?->getDeclaringClass()->getName())->toBe($class)
             ->and($reflection->isAbstract() || $reflection->isSubclassOf(ESignatureException::class))->toBeTrue();
     }
+});
 
-    expect(class_exists('ElePHPant\ESignature\Exceptions\PartialSubmission'))->toBeFalse();
+test('a partial submission is an unknown outcome, with nothing chained and no candidate', function (): void {
+    $exception = new PartialSubmission('Message', submission('remote-1', 'upload'));
+
+    expect($exception)->toBeInstanceOf(UnknownOutcome::class)
+        ->and($exception->getPrevious())->toBeNull()
+        ->and($exception->candidates)->toBe([])
+        ->and($exception->reason)->toBeNull()
+        ->and($exception->retryAfter)->toBeNull()
+        ->and($exception->connection)->toBe('autentique')
+        ->and((new PartialSubmission('Message', submission(), connection: 'other'))->connection)->toBe('other');
+});
+
+test('a dump of a partial submission shows no personal data and no address of the submission', function (): void {
+    $exception = new PartialSubmission('Message', submission('remote-1', 'upload', true, remoteRequest()), 'unknown');
+
+    assertHidden(dumped($exception->submission).(string) $exception, ['example.test']);
 });

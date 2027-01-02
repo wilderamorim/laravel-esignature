@@ -18,6 +18,7 @@ test('the matrix says what each driver does, from the interfaces it implements',
         | Resume an unanswered submission | Yes | Yes |
         | Read the state of a request | Yes | Yes |
         | Download the files | Yes | Yes |
+        | Cancel a request (`CancelsRequests`) | No | No |
         | Receive webhooks (`ReceivesWebhooks`) | Yes | No |
 
         MARKDOWN);

@@ -61,7 +61,7 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
 
 ## Surfaces
 ### S1 Submission
-- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/AutentiqueConnector.php`, `src/Drivers/*/ResponseReader.php`, `src/Drivers/*/Requests/**`
+- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/AutentiqueConnector.php`, `src/Transport/ResponseReader.php`, `src/Drivers/*/Requests/**`
 - reached by: P2, P3, P4
 - input: the request of the application; the answer of the provider
 - invariants:
@@ -100,7 +100,7 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
 - sinks: the multipart body and its headers
 
 ### S4 Reading, download and resume
-- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/Reconciler.php`, `src/Drivers/*/DownloadBuffer.php`, `src/Drivers/*/ResponseReader.php`,
+- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/Reconciler.php`, `src/Transport/**`,
   `src/Drivers/*/AutentiqueSettings.php`, `src/Drivers/*/ResponseMapper.php`, `src/Drivers/*/DocumentStatus.php`,
   `src/Drivers/*/Requests/**`
 - reached by: P1, P2, P3, P4
@@ -115,8 +115,8 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   - I4 A request is not reported as completed from missing counters. Enforced: `DocumentStatus` `of`.
   - I5 A list that cannot be read is not an empty list. Enforced: `Client` `search`.
   - I6 The download sink rejects a declared or actual file size above the connection limit during transfer.
-    Enforced: `AutentiqueSettings` `maxDownloadBytes`, `Client`, `ResponseReader` and
-    `DownloadBuffer`.
+    Enforced: `AutentiqueSettings` `maxDownloadBytes`, and `Transport` (`ResponseReader` `download`,
+    `DownloadBuffer`).
 - sinks: the HTTP request to the file address, the returned file, the candidates
 
 ### S5 Webhooks
@@ -138,7 +138,9 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
 - sinks: the events given to the listeners of the application
 - accepted: there is no signed timestamp, so a captured webhook verifies for ever and can be sent again. The package
   does not deduplicate or reorder: the application stores `dedupKey` and confirms with `find()`
-  (`docs/guide/webhooks.md`). The route has no rate limit unless `webhooks.middleware` adds one.
+  (`docs/guide/webhooks.md`). The route has no rate limit unless `webhooks.middleware` adds one. The optional `{secret}` segment
+  of the route authenticates nothing by itself: a driver has to verify it. The Autentique driver ignores it and verifies
+  the HMAC. A secret in the address appears in access logs of the server.
 
 ## Global invariants
 - G1 No dump shows the token or the webhook secrets. Enforced: `SensitiveParameterValue` in `AutentiqueSettings`,

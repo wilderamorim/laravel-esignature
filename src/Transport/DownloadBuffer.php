@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ElePHPant\ESignature\Drivers\Autentique;
+namespace ElePHPant\ESignature\Transport;
 
 use GuzzleHttp\Psr7\StreamDecoratorTrait;
 use GuzzleHttp\Psr7\Utils;

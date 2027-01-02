@@ -8,7 +8,7 @@ use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Data\Submission;
 
 /** The write may or may not have happened. Never call submit again because of it: use resume. */
-final class UnknownOutcome extends ESignatureException
+class UnknownOutcome extends ESignatureException
 {
     /**
      * @param  list<RequestReference>  $candidates  requests that may be the one submitted

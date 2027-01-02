@@ -16,6 +16,7 @@ use ElePHPant\ESignature\Exceptions\ESignatureException;
 use ElePHPant\ESignature\Exceptions\ProviderUnavailable;
 use ElePHPant\ESignature\Exceptions\RequestNotFound;
 use ElePHPant\ESignature\Exceptions\UnknownOutcome;
+use ElePHPant\ESignature\Transport\ResponseReader;
 use Saloon\Exceptions\NoMockResponseFoundException;
 use Saloon\Exceptions\StrayRequestException;
 use Saloon\Http\Request;
@@ -100,14 +101,7 @@ final readonly class Client
      */
     public function download(DownloadFile $request, Artifact $artifact, int $maxBytes): string
     {
-        $buffer = new DownloadBuffer($maxBytes);
-        $request->config()->merge(['sink' => $buffer, 'on_headers' => $buffer->checkHeaders(...)]);
-
-        try {
-            [$status, $contents, $retryAfter] = $this->reader()->read(static fn (): Response => $request->send(), $buffer);
-        } finally {
-            $buffer->close();
-        }
+        [$status, $contents, $retryAfter] = $this->reader()->download($request, $maxBytes);
 
         $this->assertFileAnswer($status, $retryAfter, $artifact);
 
@@ -188,7 +182,7 @@ final readonly class Client
 
     private function reader(): ResponseReader
     {
-        return new ResponseReader($this->errors->connection);
+        return new ResponseReader('Autentique', $this->errors->connection);
     }
 
     private function unreadable(): ProviderUnavailable
