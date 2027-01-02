@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace ElePHPant\ESignature\Drivers\D4Sign;
 
 use ElePHPant\ESignature\Data\RequestReference;
+use ElePHPant\ESignature\Data\Submission;
 use ElePHPant\ESignature\Exceptions\ESignatureException;
+use ElePHPant\ESignature\Exceptions\PartialSubmission;
 use ElePHPant\ESignature\Exceptions\PlanOrPermission;
 use ElePHPant\ESignature\Exceptions\ProviderRejected;
 use ElePHPant\ESignature\Exceptions\ProviderUnavailable;
@@ -14,23 +16,51 @@ use ElePHPant\ESignature\Exceptions\RequestNotFound;
 use SensitiveParameter;
 
 /**
- * Says why a read failed. D4Sign has no error code, so some answers are told apart by their text, which is read by
+ * Says why a call failed. D4Sign has no error code, so some answers are told apart by their text, which is read by
  * ErrorBody and never copied.
  *
  * @internal
  */
 final readonly class ErrorMapper
 {
+    /**
+     * The reason of a PartialSubmission, by what stopped it. Anything else is unknown.
+     *
+     * @phpstan-var array<class-string<ESignatureException>, 'rate_limited'|'rejected'|'account'>
+     */
+    private const REASONS = [
+        RateLimited::class => 'rate_limited',
+        PlanOrPermission::class => 'account',
+        ProviderRejected::class => 'rejected',
+        RequestNotFound::class => 'rejected',
+    ];
+
     public function __construct(public string $connection) {}
 
+    /** The document exists and a step after the upload failed. */
+    public function partial(#[SensitiveParameter] ESignatureException $cause, Submission $submission): PartialSubmission
+    {
+        return new PartialSubmission(
+            'The document was created and the submission stopped. Do not submit it again: use resume(). '
+            .$cause->getMessage(),
+            $submission,
+            self::REASONS[$cause::class] ?? 'unknown',
+            $cause instanceof RateLimited ? $cause->retryAfter : null,
+            $this->connection,
+        );
+    }
+
     /**
+     * For a call without the answer that was expected. On a write, ProviderUnavailable means that it may have
+     * happened; the other exceptions are a refusal.
+     *
      * @param  mixed  $body  the decoded JSON, or null when it could not be read
      */
     public function unread(
         int $status,
         #[SensitiveParameter]
         mixed $body,
-        RequestReference $reference,
+        ?RequestReference $reference = null,
     ): ESignatureException {
         $answer = new ErrorBody($body);
 
@@ -38,7 +68,7 @@ final readonly class ErrorMapper
             $status === 429, $status === 401 && $answer->mentions('tempo limite') => $this->rateLimited(),
             $status === 401, $status === 403 => $this->account(),
             ! $this->isClientError($status) => $this->unavailable($status),
-            $answer->mentions('File not founded') => new RequestNotFound('D4Sign does not know this document.', $reference),
+            $reference !== null && $answer->mentions('File not founded') => new RequestNotFound('D4Sign does not know this document.', $reference),
             default => new ProviderRejected('D4Sign refused the request.', $status, [], $this->connection),
         };
     }
@@ -62,6 +92,6 @@ final readonly class ErrorMapper
 
     private function unavailable(int $status): ProviderUnavailable
     {
-        return new ProviderUnavailable('D4Sign could not answer the query.', $status, $this->connection);
+        return new ProviderUnavailable('D4Sign did not give a readable answer.', $status, $this->connection);
     }
 }

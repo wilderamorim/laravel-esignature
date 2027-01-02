@@ -159,6 +159,25 @@ the query string), which so far only reads a document. It keeps no database. `te
 - accepted: a global Saloon middleware, Telescope, an APM agent or a proxy sees the URL with the keys
   (`docs/guide/security.md`).
 
+### S7 D4Sign submission and resume
+- paths: `src/Drivers/D4Sign/**`
+- reached by: P2, P3
+- input: the request and the stored submission of the application; the answers of the provider; `webhook.secret`
+- invariants:
+  - I1 A write is sent once. Enforced: `Client` `exchange`.
+  - I2 After the upload, every failure is `PartialSubmission`, and an upload without a clear answer is
+    `UnknownOutcome`. Enforced: `Submitter` `guard` and `create`.
+  - I3 No invitation goes out unless every signer has a created line. Enforced: `Client` `addSigners`.
+  - I4 `resume` uploads nothing and removes only a repeated line of a signer of the request. Enforced: `Resumer`
+    `repeated`.
+  - I5 A `list` that is not a list is unreadable, so signers are not added again. Enforced: `Client` `isDocument`.
+  - I6 Safe, folder and document ids cannot change the address that carries the keys. Enforced: `RequestValidator`,
+    `D4SignSettings`, `Client` `upload`.
+- sinks: documents that may be billed and emails to signers
+- accepted: two `resume` calls at the same time repeat signer lines: the application locks
+  (`docs/guide/submitting.md`). The webhook secret is in the address registered at D4Sign and in access logs.
+  `NoMockResponseFoundException` of Saloon carries the keys in tests (`docs/guide/d4sign.md`).
+
 ## Global invariants
 - G1 No dump shows the token or the webhook secrets. Enforced: `SensitiveParameterValue` in `AutentiqueSettings`,
   `WebhookHandler` and `AutentiqueConnector`; `__debugInfo` of `AutentiqueDriver` and `AutentiqueSettings`.

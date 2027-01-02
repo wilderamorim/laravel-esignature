@@ -1,10 +1,10 @@
 ---
-description: "O driver da D4Sign no Laravel eSignature: conexão, chaves na URL, consulta de documento, erros e o que não foi confirmado."
+description: "O driver da D4Sign no Laravel eSignature: conexão, chaves na URL, envio, retomada, erros e o que não foi confirmado."
 ---
 
 # D4Sign
 
-O driver da [D4Sign](https://d4sign.com.br) está em construção. Nesta versão ele só consulta um documento com `find()`. `validate()`, `submit()`, `resume()` e `download()` lançam `UnsupportedFeature`, e ele não cancela nem recebe webhooks.
+O driver da [D4Sign](https://d4sign.com.br) está em construção. Ele valida, envia, retoma e consulta um documento. O `download()` lança `UnsupportedFeature`, e ele ainda não cancela nem recebe webhooks.
 
 ## Configuração
 
@@ -25,9 +25,12 @@ D4SIGN_SAFE=
 | `sandbox` | Obrigatória, `true` ou `false`. Não há padrão |
 | `safe` | Obrigatória. O id do cofre que recebe os documentos. Crie no painel da D4Sign |
 | `timeout`, `connect_timeout` | Segundos. 60 e 10 |
-| `folder`, `timezone`, `max_file_bytes`, `max_download_bytes` | Ainda sem efeito |
-| `webhook.url` | Um endereço sem query string nem fragmento. Nada é registrado ainda |
-| `webhook.secret`, `webhook.mac_secret`, `webhook.require_hmac`, `webhook.allow_unverified` | Ainda sem efeito |
+| `folder` | Uma pasta do cofre. Documentada pela D4Sign, não testada |
+| `timezone` | O fuso da data do prazo. `America/Sao_Paulo` |
+| `max_file_bytes` | 20 MiB. A D4Sign documenta outro endpoint acima de 20 MB, que o pacote não usa |
+| `webhook.url` | Um endereço sem query string nem fragmento, registrado em cada documento enviado |
+| `webhook.secret` | Entra no fim desse endereço. Letras, números, `.`, `_`, `~` e `-` |
+| `max_download_bytes`, `webhook.mac_secret`, `webhook.require_hmac`, `webhook.allow_unverified` | Ainda sem efeito |
 
 A configuração é conferida na primeira requisição. O `sandbox` escolhe `https://sandbox.d4sign.com.br/api/v1` ou `https://secure.d4sign.com.br/api/v1`. O pacote não repete a chamada e não segue redirecionamento.
 
@@ -38,6 +41,65 @@ A D4Sign recebe `tokenAPI` e `cryptKey` na query string. O pacote deixa as duas 
 ::: warning
 Um middleware global do Saloon, o plugin Laravel do Saloon, o Telescope, o Nightwatch, um agente de APM ou um proxy enxergam a URL inteira, com as duas chaves. Filtre a query string em cada um deles e limite quem pode abrir os registros.
 :::
+
+::: danger Use chaves falsas nos testes
+Com um `MockClient` do Saloon sem resposta para uma requisição, a `NoMockResponseFoundException` do Saloon chega ao seu teste, e a mensagem dela traz a URL inteira, com as duas chaves. Isso inclui o `Saloon::fake()` do plugin Laravel. Nunca ponha chaves reais no ambiente de teste.
+:::
+
+## Enviar um documento
+
+O `submit()` faz até quatro chamadas, cada uma enviada uma vez:
+
+| `lastStep` | Chamada |
+|---|---|
+| `upload` | Cria o documento a partir do seu arquivo |
+| `webhook` | Registra `{webhook.url}/{secret}` no documento, só com `webhook.url` |
+| `signers` | Cadastra os signatários |
+| `send` | Convida todos por e-mail, de uma vez |
+
+As quatro chamadas contam numa cota cuja regra real não se conhece. [Envio](./submitting#envio-em-passos) mostra o que guardar e como retomar.
+
+```php
+use ElePHPant\ESignature\Drivers\D4Sign\D4SignOptions;
+
+$options = new D4SignOptions(
+    safe: null,      // null keeps the safe of the connection
+    folder: null,    // documented by D4Sign, not tested
+    foreign: false,  // true for signers without a Brazilian CPF, for the whole request
+);
+```
+
+Passe com `$request->options($options)`.
+
+| Do pedido | Na D4Sign |
+|---|---|
+| `title` | O nome do arquivo, `{title}.pdf`. Não há campo de título |
+| `message` | O texto do convite. A API aceita; se aparece no e-mail, não foi visto |
+| `expiresAt` | O último dia para assinar, como data no `timezone`. Documentado, não testado |
+| `Signer::email` | Obrigatório |
+| `Signer::role` | `act` 1, 2, 3, 5 ou 7 |
+| `Signer::name`, `Document::name()` | Não são enviados: a D4Sign não tem campo para eles |
+
+Os papéis além de `Role::Sign` foram cadastrados e lidos de volta. O convite, a tela e a conclusão com eles não foram vistos.
+
+O `validate()` recusa antes de qualquer envio:
+
+- mais de um documento, canal diferente de e-mail, `cpf` ou `order` (`UnsupportedFeature`);
+- arquivo que não começa com `%PDF-` ou passa de `max_file_bytes`. Essa é a única conferência: a D4Sign aceita arquivo que não é PDF;
+- título vazio, com mais de 96 bytes, com espaço numa ponta, ou com `/`, `\`, `"`, caractere de controle ou emoji;
+- signatário sem e-mail válido, dois signatários com o mesmo e-mail, prazo no passado ou opções de outro driver (`InvalidRequest`).
+
+## O nome do documento
+
+A D4Sign transforma o nome do arquivo no nome do documento: pontos viram espaços. O `resume()` compara esse nome com o seu título, então ponha nele um identificador seu, como o número do contrato. É como se distinguem dois documentos.
+
+O limite de 96 bytes mantém o nome abaixo dos 100 em que a D4Sign corta; se ela conta bytes ou caracteres, não está confirmado. No sandbox, `& < > : * ? | % #`, acentos e espaços duplos chegaram sem mudança, uma vez. Aspas, barras e emoji não chegaram, e são recusados.
+
+## Webhook do documento
+
+A D4Sign guarda um endereço por documento, e registrar substitui. Um endereço registrado por fora do pacote no mesmo documento é trocado. A relação com o webhook do cofre não está confirmada. Depois que o documento foi enviado, o `resume()` não registra de novo: se você trocar o segredo, os documentos em andamento continuam entregando no endereço antigo. O segredo aparece no log de acesso do seu servidor.
+
+O pacote ainda não recebe webhooks da D4Sign.
 
 ## Consultar um documento
 
@@ -105,6 +167,8 @@ A D4Sign não tem código de erro, então o pacote distingue algumas respostas p
 | Outro 4xx | `ProviderRejected` |
 | 5xx, sem resposta, ou resposta ilegível | `ProviderUnavailable` |
 
+Isso vale para leitura. [Envio](./submitting#envio-em-passos) diz o que uma escrita que falha lança.
+
 Um id com caracteres além de letras, números e `-` lança `RequestNotFound` sem nenhuma chamada.
 
 ## Testado e não confirmado
@@ -114,6 +178,8 @@ Visto no sandbox em dezembro de 2026 e janeiro de 2027, quase sempre uma vez: a 
 Não confirmado:
 
 - produção, que nunca foi chamada;
+- o prazo, a pasta, e um arquivo que a D4Sign ainda processa quando os signatários são cadastrados;
+- o formato da recusa de um signatário por motivo diferente de e-mail inválido;
 - os `statusId` 1, 5 e 7, os HTTP 429 e 403, e se o texto da resposta de cota se mantém;
 - a cota real de cada método, que não bateu com as 10 por hora documentadas;
 - o que vê um signatário com tipo diferente de 1, e se um documento assim é concluído.

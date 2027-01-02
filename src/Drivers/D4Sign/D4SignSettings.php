@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ElePHPant\ESignature\Drivers\D4Sign;
 
+use DateTimeZone;
 use ElePHPant\ESignature\Exceptions\InvalidConfiguration;
 use SensitiveParameter;
 use SensitiveParameterValue;
@@ -22,6 +23,9 @@ final readonly class D4SignSettings
 
     /** A key goes in the query string: no space or line break belongs to one. */
     private const KEY = '/^[^\s\x00-\x1F\x7F]+$/D';
+
+    /** Goes in the last segment of the webhook address as it is. */
+    private const SECRET = '/^[A-Za-z0-9._~-]+$/D';
 
     /** A wrapper that no dump opens: the settings hold the keys and the webhook secrets. */
     private SensitiveParameterValue $config;
@@ -88,6 +92,52 @@ final readonly class D4SignSettings
         return is_string($url) && strpbrk($url, '?#') === false
             ? $url
             : throw $this->invalid('webhook.url', 'It cannot have a query string or a fragment.');
+    }
+
+    /** The address registered on each document: the webhook url, with the secret as its last segment. */
+    public function webhookAddress(): ?string
+    {
+        $url = $this->webhookUrl();
+        $webhook = $this->get('webhook');
+        $secret = is_array($webhook) ? $webhook['secret'] ?? null : null;
+
+        if ($url === null || $secret === null || $secret === '') {
+            return $url;
+        }
+
+        // "." and ".." would not stay as the last segment of the address.
+        return is_string($secret) && preg_match(self::SECRET, $secret) === 1 && ! in_array($secret, ['.', '..'], true)
+            ? rtrim($url, '/').'/'.$secret
+            : throw $this->invalid('webhook.secret', 'It takes only letters, digits, ".", "_", "~" and "-".');
+    }
+
+    /** Null without one. */
+    public function folder(): ?string
+    {
+        $folder = $this->get('folder');
+
+        if ($folder === null || $folder === '') {
+            return null;
+        }
+
+        return is_string($folder) && preg_match('/^[A-Za-z0-9-]+$/D', $folder) === 1
+            ? $folder
+            : throw $this->invalid('folder', 'Set it to the id of a folder.');
+    }
+
+    /** The one of the date of the deadline. */
+    public function timezone(): DateTimeZone
+    {
+        $timezone = $this->get('timezone') ?? 'America/Sao_Paulo';
+
+        return is_string($timezone) && in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)
+            ? new DateTimeZone($timezone)
+            : throw $this->invalid('timezone', 'Set it to the name of a time zone.');
+    }
+
+    public function maxFileBytes(): int
+    {
+        return (int) $this->positive('max_file_bytes', 20 * 1024 * 1024);
     }
 
     /**

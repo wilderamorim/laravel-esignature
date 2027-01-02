@@ -32,7 +32,7 @@ We saw HTTP 429 on reads in the sandbox on 2026-12-29. We could not verify wheth
 
 `reason` says why the next step did not happen: `rate_limited`, `rejected`, `account` or `unknown`. It can be null.
 
-Autentique creates and sends a document in one call and does not raise it.
+Autentique creates and sends a document in one call and does not raise it. [D4Sign](./submitting#sending-in-steps) raises it for any failure after the upload, also when the provider refused that step: the refusal is in `reason`.
 
 ## Catch them
 
