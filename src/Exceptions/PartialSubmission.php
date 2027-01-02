@@ -13,8 +13,10 @@ use ElePHPant\ESignature\Data\Submission;
 final class PartialSubmission extends UnknownOutcome
 {
     /**
-     * @param  'rate_limited'|'rejected'|'account'|'unknown'|null  $reason  why the next step did not happen
+     * @param  ?string  $reason  why the next step did not happen
      * @param  ?int  $retryAfter  seconds to wait before resume(), when the provider says so
+     *
+     * @phpstan-param 'rate_limited'|'rejected'|'account'|'unknown'|null $reason
      */
     public function __construct(
         string $message,

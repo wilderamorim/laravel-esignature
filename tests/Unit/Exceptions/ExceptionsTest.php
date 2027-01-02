@@ -84,7 +84,13 @@ test('a partial submission is an unknown outcome, with nothing chained and no ca
 });
 
 test('a dump of a partial submission shows no personal data and no address of the submission', function (): void {
+    // The frames of the test runner hold the names of every data set, addresses included.
+    $ignoreArgs = ini_set('zend.exception_ignore_args', '1');
     $exception = new PartialSubmission('Message', submission('remote-1', 'upload', true, remoteRequest()), 'unknown');
+    ini_set('zend.exception_ignore_args', (string) $ignoreArgs);
 
-    assertHidden(dumped($exception->submission).(string) $exception, ['example.test']);
+    $dump = dumped($exception).$exception;
+
+    expect($dump)->toContain('01JG00000000000000000000AA');
+    assertHidden($dump, ['example.test', 'example.com', 'Ann Doe']);
 });
