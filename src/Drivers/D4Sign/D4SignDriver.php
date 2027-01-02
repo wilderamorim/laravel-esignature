@@ -14,7 +14,9 @@ use ElePHPant\ESignature\Exceptions\UnsupportedFeature;
 use SensitiveParameter;
 
 /**
- * D4Sign, which in this version only reads a document. The settings are read when they are needed.
+ * D4Sign, which sends a document in steps. It does not download yet.
+ *
+ * The settings are read when they are needed, so validate() works without the keys, as ESignature::fake() requires.
  */
 final readonly class D4SignDriver implements Driver
 {
@@ -38,26 +40,31 @@ final readonly class D4SignDriver implements Driver
 
     public function validate(SignatureRequest $request): void
     {
-        throw $this->unsupported('validate');
+        $this->check($request);
     }
 
     public function submit(SignatureRequest $request): Submission
     {
-        throw $this->unsupported('submit');
+        $contents = $this->check($request);
+
+        return $this->submitter($this->client())->submit($request, $contents);
     }
 
     public function resume(Submission $submission, SignatureRequest $request): Submission
     {
-        throw $this->unsupported('resume');
+        $contents = $this->check($request);
+        $client = $this->client();
+        $resumer = new Resumer($this->connection, $this->settings, $client, $this->submitter($client));
+
+        return $resumer->resume($submission, $request, $contents);
     }
 
     public function find(RequestReference $reference): RemoteRequest
     {
         // The id is looked up in the account of this connection, whatever connection the reference names.
         $reference = new RequestReference($this->connection, $reference->id);
-        $client = new Client($this->settings->connector(), new ErrorMapper($this->connection));
 
-        return (new ResponseMapper)->map($client->document($reference), $this->connection);
+        return (new ResponseMapper)->map($this->client()->document($reference), $this->connection);
     }
 
     public function download(RequestReference $reference, Artifact $artifact): string
@@ -71,6 +78,21 @@ final readonly class D4SignDriver implements Driver
     public function __debugInfo(): array
     {
         return ['connection' => $this->connection, 'config' => '********'];
+    }
+
+    private function client(): Client
+    {
+        return new Client($this->settings->connector(), new ErrorMapper($this->connection));
+    }
+
+    private function submitter(Client $client): Submitter
+    {
+        return new Submitter($this->connection, $this->settings, $client, new ErrorMapper($this->connection));
+    }
+
+    private function check(SignatureRequest $request): string
+    {
+        return (new RequestValidator($this->connection))->validate($request, $this->settings->maxFileBytes());
     }
 
     private function unsupported(string $operation): UnsupportedFeature

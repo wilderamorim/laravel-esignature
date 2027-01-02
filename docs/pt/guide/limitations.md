@@ -8,12 +8,19 @@ Esta página lista o que o pacote não faz e o que não foi verificado.
 
 ## Fora da versão 0.1
 
-- Provedores além da Autentique. A D4Sign está planejada para a 0.2, e [o driver dela](./d4sign) por enquanto só consulta documentos.
+- Provedores além da Autentique. A D4Sign está planejada para a 0.2, e [o driver dela](./d4sign) por enquanto envia, retoma e consulta documentos.
 - Mais de um arquivo por pedido, e HTML ou Markdown como entrada.
 - Posição da assinatura, templates, assinatura embutida, biometria, verificação por SMS e certificado ICP-Brasil.
 - Endosso em branco e em preto, lembretes e gestão de organização.
 - Cancelar um documento. Faça no painel do provedor.
 - Banco de dados, job em fila ou retentativa automática. A sua aplicação guarda o que precisa e decide quando tentar de novo.
+
+## D4Sign
+
+- Só convite por e-mail, todos de uma vez: sem WhatsApp, SMS, link nem ordem de assinatura. Sem CPF de signatário.
+- Ainda não baixa, não cancela e não recebe webhooks.
+- O `resume()` sem id remoto compara só o nome, e pode não ver um documento em pasta ou além de 10 páginas.
+- Se uma chamada consome cota ou crédito não está confirmado. A [página da D4Sign](./d4sign#testado-e-não-confirmado) lista o que não foi visto.
 
 ## Webhooks
 

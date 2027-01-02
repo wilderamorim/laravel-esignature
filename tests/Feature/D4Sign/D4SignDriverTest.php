@@ -6,7 +6,6 @@ use ElePHPant\ESignature\Contracts\Capabilities\CancelsRequests;
 use ElePHPant\ESignature\Contracts\Capabilities\ReceivesWebhooks;
 use ElePHPant\ESignature\Contracts\Driver;
 use ElePHPant\ESignature\Data\RequestReference;
-use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Drivers\D4Sign\D4SignConnector;
 use ElePHPant\ESignature\Drivers\D4Sign\D4SignDriver;
 use ElePHPant\ESignature\Drivers\D4Sign\Requests\GetDocument;
@@ -223,17 +222,24 @@ test('neither key shows in a dump or a serialization', function (): void {
     }
 });
 
-test('what is not implemented yet raises UnsupportedFeature without any call', function (string $operation, Closure $call): void {
+test('download is not implemented yet and raises UnsupportedFeature without any call', function (): void {
     $mock = d4answer([Payloads::document()]);
 
-    $exception = d4failure(fn () => $call(d4sign()), UnsupportedFeature::class);
+    $exception = d4failure(
+        fn () => d4sign()->download(new RequestReference('tenant', D4_ID), Artifact::Signed),
+        UnsupportedFeature::class,
+    );
 
-    expect($exception->feature)->toBe($operation)
+    expect($exception->feature)->toBe('download')
         ->and($exception->connection)->toBe('tenant');
     $mock->assertNothingSent();
+});
+
+test('a list that is not a list is not read as signers', function (mixed $list): void {
+    d4answer([Payloads::document(['list' => $list])]);
+
+    d4failure(fn () => d4sign()->find(new RequestReference('tenant', D4_ID)), ProviderUnavailable::class);
 })->with([
-    ['validate', fn (Driver $driver) => $driver->validate(SignatureRequest::make('Contract'))],
-    ['submit', fn (Driver $driver) => $driver->submit(SignatureRequest::make('Contract'))],
-    ['resume', fn (Driver $driver) => $driver->resume(submission(), SignatureRequest::make('Contract'))],
-    ['download', fn (Driver $driver) => $driver->download(new RequestReference('tenant', D4_ID), Artifact::Signed)],
+    'one signer as an object' => [Payloads::signer(['sign_info' => ['ip' => '203.0.113.7']])],
+    'a text' => ['ann@example.com'],
 ]);

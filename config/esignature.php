@@ -58,14 +58,19 @@ return [
             'timeout' => 60,
             'connect_timeout' => 10,
 
-            // The settings below have no effect yet: sending, download and webhooks are not implemented.
+            // A folder of the safe. D4Sign documents it, and it was not tested.
             'folder' => null,
+
+            // The one of the date of the deadline.
             'timezone' => 'America/Sao_Paulo',
             'max_file_bytes' => 20 * 1024 * 1024,
+
+            // No effect yet: download is not implemented.
             'max_download_bytes' => 20 * 1024 * 1024,
 
             'webhook' => [
-                // A public https address, without a query string or a fragment.
+                // A public https address, without a query string or a fragment. It is registered on each document, with
+                // the secret as its last segment. Receiving is not implemented yet.
                 'url' => null,
                 'secret' => env('D4SIGN_WEBHOOK_SECRET'),
                 'mac_secret' => env('D4SIGN_MAC_SECRET'),

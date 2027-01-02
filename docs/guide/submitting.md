@@ -65,10 +65,10 @@ A `Submission` is what your application stores. `id` is made by the package befo
 | Event | When | Use it to |
 |---|---|---|
 | `SubmissionStarted` | Before anything is sent | Store the submission. If the listener fails, nothing is sent |
-| `SubmissionStepCompleted` | The provider created the document | Store the remote id |
+| `SubmissionStepCompleted` | A step succeeded: the only one of Autentique, or [each one of D4Sign](#sending-in-steps) | Store the remote id and the step |
 | `SubmissionRejected` | The provider refused the request | Nothing was created, except that an HTTP 429 is uncertain: reconcile it before sending again |
 
-If a listener of `SubmissionStepCompleted` fails, `submit()` throws the exception of that listener, but the document has already been created and sent. **Do not send again without checking**: look for it as described [below](#when-the-outcome-is-unknown). Keeping what `SubmissionStarted` gave you, and not letting a job retry by itself, protects you from a second, billed document.
+If a listener of `SubmissionStepCompleted` fails, `submit()` throws the exception of that listener, but the document has already been created: with Autentique it was also sent, with D4Sign the steps after that event did not run. **Do not send again without checking**: look for it as described [below](#when-the-outcome-is-unknown). Keeping what `SubmissionStarted` gave you, and not letting a job retry by itself, protects you from a second, billed document.
 
 An unknown outcome dispatches only `SubmissionStarted`. A request that fails the validation or the settings of the connection dispatches nothing.
 
@@ -104,7 +104,7 @@ store false
 {"completed":false,"remoteId":null}
 ```
 
-**Never call `submit()` again because of this exception.** You would create, and pay for, a second document. The package does not retry, and it cannot recognize the document by its file, because Autentique rewrites the PDF.
+**Never call `submit()` again because of this exception.** You would create, and pay for, a second document. The package does not retry, and it cannot recognize the document by its file: a provider may rewrite the PDF, as Autentique does.
 
 ## Resume
 
@@ -164,6 +164,29 @@ Know the limits:
 - You can also look for it in the Autentique panel by its title. In the sandbox, first enable the display of test documents on the API keys page, which hides them otherwise.
 
 A title with an identifier of yours, such as a contract number, makes this check easy. Calling `submit()` again is your decision, after you looked.
+
+## Sending in steps
+
+[D4Sign](./d4sign) creates and sends a document in several calls: `upload`, `webhook` (only with `webhook.url`), `signers` and `send`. `SubmissionStepCompleted` follows each one, already with the remote id on the first. Store the submission in a synchronous listener: it is what lets you continue.
+
+| Where it failed | What you get |
+|---|---|
+| `upload`, refused or rate limited | The exception itself, and `SubmissionRejected`. With a rate limit, that nothing was created is an inference |
+| `upload`, no answer, 5xx, 408, 499 or an unreadable answer | `UnknownOutcome` |
+| Any later step | `PartialSubmission`, with `reason` `rate_limited`, `rejected`, `account` or `unknown`. The document exists |
+
+A signer the provider refuses, such as an email it finds invalid, stops the submission with `rejected` before the invitation, although the other signers were added. Fix the email and call `resume()`: it adds only who is missing.
+
+`resume()` never uploads a file. It checks the title and the bytes, and then:
+
+- **With a remote id**, it reads the document and goes by its state, not by `lastStep`. Before the invitation, it registers the webhook, removes repeated lines of your signers, adds the missing emails and sends. After it, it only removes repeated lines and completes the submission. It never removes a signer that is not in your request. A cancelled document raises `ProviderRejected` with the code `canceled`. Any other state, or an email of yours on the document with another role, raises `PartialSubmission`: check it in the panel.
+- After the invitation, it does not check that every signer of your request is on the document: compare with `find()`.
+- A request with a deadline that has passed is refused. Before the invitation, build it again with a new future deadline: without `expiresAt()` the document is sent with none.
+- **Without a remote id**, it lists the safe and always raises `UnknownOutcome`. The candidates are the documents with the expected name, cancelled and completed ones too. The list has no date or signer. Only 10 pages are read, and the message says when there were more. Whether documents in a folder are listed is not confirmed, so an empty list does not prove that nothing was created.
+
+**Lock on your own key around `resume()`, as around `submit()`.** Two at the same time add the same signers twice, and a repeated line keeps the document from completing.
+
+Each call counts against the quota of D4Sign, whose real rule is not known. A resume with an id costs one read and up to three writes, plus one for each repeated line. Wait long after `rate_limited`.
 
 ## Sending once
 

@@ -8,12 +8,19 @@ This page lists what the package does not do and what has not been verified.
 
 ## Not in version 0.1
 
-- Providers other than Autentique. D4Sign is planned for 0.2, and [its driver](./d4sign) only reads documents so far.
+- Providers other than Autentique. D4Sign is planned for 0.2, and [its driver](./d4sign) submits, resumes and reads documents so far.
 - More than one file per request, and HTML or Markdown as input.
 - Signature position, templates, embedded signing, biometrics, SMS verification and ICP-Brasil certificates.
 - Blank and black endorsement, reminders and organization management.
 - Cancelling a document. Do it in the panel of the provider.
 - A database, a queued job or automatic retries. Your application stores what it needs and decides when to try again.
+
+## D4Sign
+
+- Email invitations only, all at once: no WhatsApp, SMS, link or signing order. No CPF of a signer.
+- It does not download, cancel or receive webhooks yet.
+- `resume()` without a remote id compares only the name, and can miss a document in a folder or beyond 10 pages.
+- Whether quota or credits are used up by a call is not confirmed. The [D4Sign page](./d4sign#tested-and-not-confirmed) lists what was not seen.
 
 ## Webhooks
 

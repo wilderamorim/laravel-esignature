@@ -65,10 +65,10 @@ O `document_hashes` é o SHA-256 dos bytes que você entregou ao pacote. Não pr
 | Evento | Quando | Use para |
 |---|---|---|
 | `SubmissionStarted` | Antes de qualquer envio | Guardar a submissão. Se o listener falhar, nada é enviado |
-| `SubmissionStepCompleted` | O provedor criou o documento | Guardar o id remoto |
+| `SubmissionStepCompleted` | Um passo deu certo: o único da Autentique, ou [cada um da D4Sign](#envio-em-passos) | Guardar o id remoto e o passo |
 | `SubmissionRejected` | O provedor recusou o pedido | Nada foi criado, mas o HTTP 429 é incerto: reconcilie antes de enviar de novo |
 
-Se um listener de `SubmissionStepCompleted` falhar, o `submit()` lança a exceção desse listener, mas o documento já foi criado e enviado. **Não envie de novo sem conferir**: procure o documento como explicado [abaixo](#quando-o-resultado-e-desconhecido). Guardar o que o `SubmissionStarted` entregou, e não deixar o job se repetir sozinho, protege você de um segundo documento cobrado.
+Se um listener de `SubmissionStepCompleted` falhar, o `submit()` lança a exceção desse listener, mas o documento já foi criado: na Autentique ele também foi enviado, na D4Sign os passos depois desse evento não rodaram. **Não envie de novo sem conferir**: procure o documento como explicado [abaixo](#quando-o-resultado-e-desconhecido). Guardar o que o `SubmissionStarted` entregou, e não deixar o job se repetir sozinho, protege você de um segundo documento cobrado.
 
 Um resultado desconhecido dispara só o `SubmissionStarted`. Um pedido barrado na validação ou nas opções da conexão não dispara nada.
 
@@ -164,6 +164,29 @@ Conheça os limites:
 - Você também pode procurá-lo no painel da Autentique pelo título. No sandbox, habilite antes a exibição de documentos de teste na página de chaves de API, que sem isso os esconde.
 
 Um título com um identificador seu, como o número do contrato, facilita essa conferência. Chamar o `submit()` de novo é decisão sua, depois de olhar.
+
+## Envio em passos
+
+A [D4Sign](./d4sign) cria e envia o documento em várias chamadas: `upload`, `webhook` (só com `webhook.url`), `signers` e `send`. Um `SubmissionStepCompleted` vem depois de cada uma, já com o id remoto na primeira. Guarde a submissão num listener síncrono: é o que permite continuar.
+
+| Onde falhou | O que você recebe |
+|---|---|
+| `upload`, recusa ou limite | A própria exceção, e `SubmissionRejected`. No limite, que nada foi criado é inferência |
+| `upload`, sem resposta, 5xx, 408, 499 ou resposta ilegível | `UnknownOutcome` |
+| Qualquer passo seguinte | `PartialSubmission`, com `reason` `rate_limited`, `rejected`, `account` ou `unknown`. O documento existe |
+
+Um signatário recusado pelo provedor, como um e-mail que ele considera inválido, para o envio com `rejected` antes do convite, embora os outros tenham sido cadastrados. Corrija o e-mail e chame o `resume()`: ele cadastra só quem falta.
+
+O `resume()` nunca sobe arquivo. Ele confere o título e os bytes e depois:
+
+- **Com id remoto**, lê o documento e segue pelo estado dele, não pelo `lastStep`. Antes do convite, registra o webhook, remove linhas repetidas dos seus signatários, cadastra os e-mails que faltam e envia. Depois dele, só remove linhas repetidas e conclui a submissão. Nunca remove um signatário que não está no seu pedido. Documento cancelado lança `ProviderRejected` com o código `canceled`. Qualquer outro estado, ou um e-mail seu no documento com outro papel, lança `PartialSubmission`: confira no painel.
+- Depois do convite, ele não confere se todos os signatários do seu pedido estão no documento: compare com o `find()`.
+- Um pedido com prazo vencido é recusado. Antes do convite, monte de novo com um prazo futuro: sem `expiresAt()` o documento é enviado sem prazo.
+- **Sem id remoto**, lista o cofre e sempre lança `UnknownOutcome`. Os candidatos são os documentos com o nome esperado, inclusive cancelados e concluídos. A lista não tem data nem signatário. Só 10 páginas são lidas, e a mensagem avisa quando havia mais. Se documentos em pasta aparecem na lista, não está confirmado, então lista vazia não prova que nada foi criado.
+
+**Use uma trava por uma chave sua em volta do `resume()`, como no `submit()`.** Dois ao mesmo tempo cadastram os mesmos signatários duas vezes, e uma linha repetida impede a conclusão do documento.
+
+Cada chamada conta na cota da D4Sign, cuja regra real não se conhece. Uma retomada com id custa uma leitura e até três escritas, mais uma por linha repetida. Depois de `rate_limited`, espere bastante.
 
 ## Enviar uma vez só
 

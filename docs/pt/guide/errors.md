@@ -32,7 +32,7 @@ No sandbox em 29/12/2026, vimos HTTP 429 em consultas. Não confirmamos se a Aut
 
 `reason` diz por que o passo seguinte não aconteceu: `rate_limited`, `rejected`, `account` ou `unknown`. Pode ser nulo.
 
-A Autentique cria e envia o documento numa chamada só e não a lança.
+A Autentique cria e envia o documento numa chamada só e não a lança. A [D4Sign](./submitting#envio-em-passos) a lança em qualquer falha depois do upload, também quando o provedor recusou aquele passo: a recusa aparece em `reason`.
 
 ## Tratar
 

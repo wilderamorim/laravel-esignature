@@ -22,7 +22,7 @@ O comando cria o `config/esignature.php` com o conteúdo abaixo. Tokens e segred
 
 <<< ../../../config/esignature.php
 
-A conexão da [D4Sign](./d4sign#configuracao) por enquanto só consulta documentos. Se você publicou o arquivo antes de ela existir, copie o bloco dela para `connections`.
+A conexão da [D4Sign](./d4sign#configuracao) por enquanto envia, retoma e consulta documentos. Se você publicou o arquivo antes de ela existir, copie o bloco dela para `connections`.
 
 `ESIGNATURE_CONNECTION` escolhe a conexão padrão. Na [Autentique](./autentique#opcoes), `reconcile_skew` define quantos segundos de diferença entre relógios o `resume()` tolera. Cada conexão tem seus próprios segredos em `webhook.secrets`. A chave `webhooks` na raiz da configuração controla o registro da [rota](./webhooks), o caminho e os middlewares.
 
