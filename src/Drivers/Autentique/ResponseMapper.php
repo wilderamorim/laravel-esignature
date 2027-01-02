@@ -12,9 +12,7 @@ use ElePHPant\ESignature\Data\RequestReference;
 use ElePHPant\ESignature\Data\SignerState;
 use ElePHPant\ESignature\Enums\Role;
 use ElePHPant\ESignature\Enums\SignerStatus;
-use ElePHPant\ESignature\Enums\Status;
 use Exception;
-use Illuminate\Support\Facades\Date;
 
 /**
  * Turns a document of the API into a RemoteRequest. It never fails on a value of an unexpected type, because a
@@ -91,6 +89,7 @@ final class ResponseMapper
     private function request(array $document, string $connection, Closure $signer): RemoteRequest
     {
         $signers = [];
+        $deadline = $this->date($document['deadline_at'] ?? null);
 
         foreach ($this->list($document['signatures'] ?? null) as $signature) {
             // The owner of the account comes as one more signature, without an action, and is not counted.
@@ -102,47 +101,16 @@ final class ResponseMapper
         return new RemoteRequest(
             new RequestReference($connection, $this->text($document['id'] ?? null) ?? ''),
             $this->text($document['name'] ?? null),
-            $this->status($document),
+            DocumentStatus::of($document, $deadline),
             null, // Autentique has no status field.
             $this->count($document, 'signatures_count') ?? 0,
             $this->count($document, 'signed_count') ?? 0,
             $this->count($document, 'rejected_count') ?? 0,
             $signers,
             $this->date($document['created_at'] ?? null),
-            $this->date($document['deadline_at'] ?? null),
+            $deadline,
             $document,
         );
-    }
-
-    /**
-     * The first rule that applies.
-     *
-     * @param  array<mixed>  $document
-     */
-    private function status(array $document): Status
-    {
-        $signatures = $this->count($document, 'signatures_count');
-        $signed = $this->count($document, 'signed_count');
-        $rejected = $this->count($document, 'rejected_count');
-
-        // Deleting does not cancel: a deleted document can still be signed.
-        if ($signatures === null || $signed === null || $rejected === null || $signatures === 0
-            || $this->text($document['deleted_at'] ?? null) !== null) {
-            return Status::Unknown;
-        }
-
-        // Derived from the counters. Seen in the sandbox with one signer and, once, with two signing in parallel.
-        if ($signed >= $signatures) {
-            return Status::Completed;
-        }
-
-        if ($rejected > 0 && (($document['stop_on_rejected'] ?? null) === true || $signed + $rejected >= $signatures)) {
-            return Status::Declined;
-        }
-
-        $deadline = $this->date($document['deadline_at'] ?? null);
-
-        return $deadline !== null && $deadline <= Date::now() ? Status::Expired : Status::Pending;
     }
 
     /**

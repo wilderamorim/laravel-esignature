@@ -19,7 +19,6 @@ use ElePHPant\ESignature\Exceptions\ESignatureException;
 use ElePHPant\ESignature\Exceptions\RequestNotFound;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Date;
-use InvalidArgumentException;
 use PHPUnit\Framework\Assert;
 use SensitiveParameter;
 
@@ -148,12 +147,12 @@ final class ESignatureFake extends ESignatureManager
      */
     public function markSigned(RequestReference $reference, ?string $signerId = null): void
     {
-        $this->answer($reference, $signerId, SignerStatus::Signed);
+        $this->answer($reference, new FakeAnswer(SignerStatus::Signed, $signerId));
     }
 
     public function markDeclined(RequestReference $reference, string $signerId, ?string $reason = null): void
     {
-        $this->answer($reference, $signerId, SignerStatus::Declined, $reason);
+        $this->answer($reference, new FakeAnswer(SignerStatus::Declined, $signerId, $reason));
     }
 
     /**
@@ -273,57 +272,8 @@ final class ESignatureFake extends ESignatureManager
         return $signer->channel === DeliveryChannel::WhatsApp || $signer->channel === DeliveryChannel::Sms;
     }
 
-    private function answer(RequestReference $reference, ?string $signerId, SignerStatus $answer, ?string $reason = null): void
+    private function answer(RequestReference $reference, FakeAnswer $answer): void
     {
-        $document = $this->document($reference);
-        $now = Date::now()->toDateTimeImmutable();
-        $found = false;
-        $signers = [];
-
-        foreach ($document->signers as $signer) {
-            $answered = $signer->status === SignerStatus::Signed || $signer->status === SignerStatus::Declined;
-            $named = $signer->id === $signerId;
-            $found = $found || $named;
-
-            if ($named && $answered && $signer->status !== $answer) {
-                throw new InvalidArgumentException("The signer \"{$signer->id}\" has already answered.");
-            }
-
-            $signers[] = $answered || ($signerId !== null && ! $named) ? $signer : new SignerState(
-                id: $signer->id,
-                name: $signer->name,
-                email: $signer->email,
-                role: $signer->role,
-                status: $answer,
-                signingUrl: $signer->signingUrl,
-                signedAt: $answer === SignerStatus::Signed ? $now : null,
-                declinedAt: $answer === SignerStatus::Declined ? $now : null,
-                declineReason: $reason,
-            );
-        }
-
-        if ($signerId !== null && ! $found) {
-            throw new InvalidArgumentException("The request has no signer \"{$signerId}\".");
-        }
-
-        $signed = count(array_filter($signers, static fn (SignerState $state): bool => $state->status === SignerStatus::Signed));
-        $declined = count(array_filter($signers, static fn (SignerState $state): bool => $state->status === SignerStatus::Declined));
-
-        $this->documents[$reference->connection][$reference->id] = new RemoteRequest(
-            $document->reference,
-            $document->title,
-            match (true) {
-                $signers !== [] && $signed === count($signers) => Status::Completed,
-                $declined > 0 => Status::Declined,
-                default => Status::Pending,
-            },
-            null,
-            $document->signerCount,
-            $signed,
-            $declined,
-            $signers,
-            $document->createdAt,
-            $document->expiresAt,
-        );
+        $this->documents[$reference->connection][$reference->id] = $answer->on($this->document($reference));
     }
 }

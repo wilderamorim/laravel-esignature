@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace ElePHPant\ESignature\Testing;
 
-use Closure;
 use DateTimeImmutable;
 use ElePHPant\ESignature\Contracts\Driver;
 use ElePHPant\ESignature\Data\Document;
@@ -17,7 +16,6 @@ use ElePHPant\ESignature\Events\SubmissionRejected;
 use ElePHPant\ESignature\Events\SubmissionStarted;
 use ElePHPant\ESignature\Events\SubmissionStepCompleted;
 use ElePHPant\ESignature\Exceptions\ArtifactNotAvailable;
-use ElePHPant\ESignature\Exceptions\ESignatureException;
 use ElePHPant\ESignature\Exceptions\InvalidRequest;
 use ElePHPant\ESignature\Exceptions\ProviderRejected;
 use ElePHPant\ESignature\Exceptions\RateLimited;
@@ -28,10 +26,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Event;
 use Orchestra\Testbench\TestCase;
 use RuntimeException;
-use Saloon\Config;
 use Saloon\Http\Faking\MockClient;
-use Saloon\Http\Faking\MockResponse;
-use Throwable;
 
 /**
  * The contract of a driver as a test suite. Extend it, give the three abstract methods and run it with PHPUnit or
@@ -43,10 +38,6 @@ use Throwable;
  */
 abstract class DriverContractTestCase extends TestCase
 {
-    private static bool $saloonWatched = false;
-
-    private static int $saloonRequests = 0;
-
     /** @var list<SubmissionStarted|SubmissionStepCompleted|SubmissionRejected> */
     private array $events = [];
 
@@ -79,7 +70,7 @@ abstract class DriverContractTestCase extends TestCase
      */
     protected function providerCalls(): int
     {
-        return self::$saloonRequests;
+        return SaloonCalls::count();
     }
 
     /**
@@ -95,15 +86,7 @@ abstract class DriverContractTestCase extends TestCase
     {
         parent::setUp();
 
-        // Each call adds a global middleware to Saloon, so only once.
-        if (! self::$saloonWatched) {
-            Config::preventStrayRequests();
-            Config::globalMiddleware()->onRequest(static function (): void {
-                self::$saloonRequests++;
-            });
-            self::$saloonWatched = true;
-        }
-
+        SaloonCalls::watch();
         MockClient::destroyGlobal();
         $this->events = [];
 
@@ -123,7 +106,7 @@ abstract class DriverContractTestCase extends TestCase
 
     public function test_validate_accepts_the_request_without_any_http_call(): void
     {
-        $this->assertNoHttpCall(fn () => $this->driver()->validate($this->request()));
+        ContractAssertions::noHttpCall(fn () => $this->driver()->validate($this->request()), $this->providerCalls(...));
 
         $this->assertSame([], $this->events);
     }
@@ -133,7 +116,7 @@ abstract class DriverContractTestCase extends TestCase
         // No title, document or signer: no provider can take it.
         $invalid = new SignatureRequest('');
 
-        $this->assertNoHttpCall(function () use ($invalid): void {
+        ContractAssertions::noHttpCall(function () use ($invalid): void {
             foreach ([
                 'validate' => fn () => $this->driver()->validate($invalid),
                 'submit' => fn () => $this->driver()->submit($invalid),
@@ -145,7 +128,7 @@ abstract class DriverContractTestCase extends TestCase
                     $this->addToAssertionCount(1);
                 }
             }
-        });
+        }, $this->providerCalls(...));
 
         $this->assertSame([], $this->events);
     }
@@ -198,7 +181,7 @@ abstract class DriverContractTestCase extends TestCase
     {
         $this->arrange(Scenario::SubmitRejected);
 
-        $this->assertContractException(ProviderRejected::class, fn () => $this->driver()->submit($this->request()));
+        ContractAssertions::raises(ProviderRejected::class, fn () => $this->driver()->submit($this->request()), $this->token(...));
         $this->assertSame([SubmissionStarted::class, SubmissionRejected::class], $this->eventNames());
     }
 
@@ -206,7 +189,7 @@ abstract class DriverContractTestCase extends TestCase
     {
         $this->arrange(Scenario::SubmitRateLimited);
 
-        $this->assertContractException(RateLimited::class, fn () => $this->driver()->submit($this->request()));
+        ContractAssertions::raises(RateLimited::class, fn () => $this->driver()->submit($this->request()), $this->token(...));
         $this->assertSame([SubmissionStarted::class, SubmissionRejected::class], $this->eventNames());
     }
 
@@ -232,7 +215,7 @@ abstract class DriverContractTestCase extends TestCase
         // One request for both: request() may make other data each time.
         $request = $this->request();
 
-        $this->assertStorable($this->driver()->submit($request), $request);
+        ContractAssertions::storable($this->driver()->submit($request), $request);
     }
 
     public function test_the_submission_of_an_unknown_outcome_can_be_stored_too(): void
@@ -240,7 +223,7 @@ abstract class DriverContractTestCase extends TestCase
         $this->arrange(Scenario::SubmitOutcomeUnknown);
         $request = $this->request();
 
-        $this->assertStorable($this->submitWithUnknownOutcome($request)->submission, $request);
+        ContractAssertions::storable($this->submitWithUnknownOutcome($request)->submission, $request);
     }
 
     public function test_resume_of_a_submission_without_answer_adopts_and_creates_nothing(): void
@@ -269,7 +252,7 @@ abstract class DriverContractTestCase extends TestCase
     public function test_resume_of_a_refused_submission_creates_nothing(): void
     {
         $this->arrange(Scenario::SubmitRejected);
-        $this->assertContractException(ProviderRejected::class, fn () => $this->driver()->submit($this->request()));
+        ContractAssertions::raises(ProviderRejected::class, fn () => $this->driver()->submit($this->request()), $this->token(...));
         $rejected = end($this->events);
         $this->assertInstanceOf(SubmissionRejected::class, $rejected);
         $this->events = [];
@@ -336,7 +319,7 @@ abstract class DriverContractTestCase extends TestCase
         $this->arrange(Scenario::RequestMissing);
         $reference = new RequestReference($this->driver()->connection(), 'missing-request');
 
-        $exception = $this->assertContractException(RequestNotFound::class, fn () => $this->driver()->find($reference));
+        $exception = ContractAssertions::raises(RequestNotFound::class, fn () => $this->driver()->find($reference), $this->token(...));
 
         $this->assertSame($reference->id, $exception->reference->id);
     }
@@ -354,7 +337,7 @@ abstract class DriverContractTestCase extends TestCase
             'missing-request',
         );
 
-        $this->assertContractException(RequestNotFound::class, fn () => $this->driver()->resume($submission, $request));
+        ContractAssertions::raises(RequestNotFound::class, fn () => $this->driver()->resume($submission, $request), $this->token(...));
         $this->assertSame([], $this->events);
     }
 
@@ -364,78 +347,20 @@ abstract class DriverContractTestCase extends TestCase
         $reference = $this->driver()->submit($this->request())->reference();
         $this->assertNotNull($reference);
 
-        $exception = $this->assertContractException(
+        $exception = ContractAssertions::raises(
             ArtifactNotAvailable::class,
             fn () => $this->driver()->download($reference, Artifact::Signed),
+            $this->token(...),
         );
 
         $this->assertSame(Artifact::Signed, $exception->artifact);
-    }
-
-    /**
-     * The exception of the package that the call raises, with no previous one and no secret in its message.
-     *
-     * @template T of ESignatureException
-     *
-     * @param  class-string<T>  $class
-     * @return T
-     */
-    private function assertContractException(string $class, Closure $call): ESignatureException
-    {
-        try {
-            $call();
-        } catch (Throwable $exception) {
-            $this->assertInstanceOf($class, $exception);
-            $this->assertNull($exception->getPrevious(), 'A previous exception can carry the request, with its token.');
-
-            $token = $this->token();
-
-            if ($token !== null && $token !== '') {
-                $this->assertStringNotContainsString($token, $exception->getMessage());
-            }
-
-            return $exception;
-        }
-
-        $this->fail("No {$class} was raised.");
     }
 
     private function submitWithUnknownOutcome(?SignatureRequest $request = null): UnknownOutcome
     {
         $request ??= $this->request();
 
-        return $this->assertContractException(UnknownOutcome::class, fn () => $this->driver()->submit($request));
-    }
-
-    private function assertStorable(Submission $submission, SignatureRequest $request): void
-    {
-        $data = $submission->toArray();
-
-        $this->assertSame($data, Submission::fromArray($data)->toArray());
-
-        $stored = json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).serialize($submission);
-        $signers = $request->signers;
-        $this->assertNotSame([], $signers, 'request() needs a signer.');
-
-        foreach ($signers as $signer) {
-            foreach ([$signer->name, $signer->email, $signer->phone, $signer->cpf] as $value) {
-                if ($value !== null && $value !== '') {
-                    $this->assertStringNotContainsString($value, $stored, 'A submission carries data of a signer.');
-                }
-            }
-        }
-    }
-
-    private function assertNoHttpCall(Closure $call): void
-    {
-        // Every request is answered here and recorded, so it is seen even when the driver catches what follows.
-        $saloon = MockClient::global(['*' => MockResponse::make()]);
-        $calls = $this->providerCalls();
-
-        $call();
-
-        $saloon->assertNothingSent();
-        $this->assertSame($calls, $this->providerCalls(), 'The provider was called.');
+        return ContractAssertions::raises(UnknownOutcome::class, fn () => $this->driver()->submit($request), $this->token(...));
     }
 
     /**

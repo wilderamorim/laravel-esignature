@@ -61,67 +61,76 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
 
 ## Surfaces
 ### S1 Submission
-- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/AutentiqueConnector.php`, `src/Drivers/*/Requests/**`
+- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/AutentiqueConnector.php`, `src/Drivers/*/ResponseReader.php`, `src/Drivers/*/Requests/**`
 - reached by: P2, P3, P4
 - input: the request of the application; the answer of the provider
 - invariants:
   - I1 A creation is sent once, with no retry and no redirect. Enforced: `AutentiqueConnector` `defaultConfig`.
-  - I2 No exception of the HTTP layer leaves the driver, chained or copied. Enforced: `Client` `createDocument`.
+  - I2 No exception of the HTTP layer leaves the driver, chained or copied. Enforced: `Client` `sendCreation` for a
+    creation, `ResponseReader` `read` for a query or a download.
   - I3 Nothing is sent before `SubmissionStarted` was dispatched and its listeners returned. Enforced:
     `AutentiqueDriver` `submit`.
-  - I4 When in doubt the outcome is `UnknownOutcome`. Enforced: `Client` `createDocument`, `ErrorMapper` `refusal`.
+  - I4 When in doubt the outcome is `UnknownOutcome`. Enforced: `Client` `createDocument` and `sendCreation`,
+    `ErrorMapper` `refusal`.
 - sinks: the HTTP request with the token and the file
 
 ### S2 Reading the answer
-- paths: `src/Drivers/*/ResponseMapper.php`, `src/Drivers/*/ErrorMapper.php`
+- paths: `src/Drivers/*/ResponseMapper.php`, `src/Drivers/*/DocumentStatus.php`, `src/Drivers/*/ErrorMapper.php`,
+  `src/Drivers/*/ErrorBody.php`
 - reached by: P1, P3
 - input: decoded JSON of the answer
 - invariants:
-  - I1 No text of the provider reaches an exception unless it looks like a code. Enforced: `ErrorMapper` `codes`, `safe`.
-  - I2 A value of an unexpected type never raises. Enforced: `ResponseMapper`.
+  - I1 No text of the provider reaches an exception unless it looks like a code. Enforced: `ErrorBody` `codes`,
+    `safe`; `ErrorMapper` takes the body and the `ErrorBody` as `SensitiveParameter`.
+  - I2 A value of an unexpected type never raises. Enforced: `ResponseMapper`, `DocumentStatus`, `ErrorBody`.
 - sinks: exception messages and public properties, data objects
 
 ### S3 Configuration and validation
-- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/RequestValidator.php`, `src/Drivers/*/PayloadBuilder.php`, `src/ESignatureManager.php`, `config/**`
+- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/AutentiqueSettings.php`, `src/Drivers/*/RequestValidator.php`,
+  `src/Drivers/*/SignerValidator.php`, `src/Drivers/*/PayloadBuilder.php`, `src/ESignatureManager.php`, `config/**`
 - reached by: P2, P4
 - input: connection settings and the signature request
 - invariants:
-  - I1 A missing or unreadable `sandbox` is an error, never `false`. Enforced: `AutentiqueDriver` `sandbox`.
+  - I1 A missing or unreadable `sandbox` is an error, never `false`. Enforced: `AutentiqueSettings` `sandbox`.
   - I2 `sandbox` is sent with every creation. Enforced: `PayloadBuilder` `variables`.
-  - I3 The endpoint is HTTPS. Enforced: `AutentiqueDriver` `connector`.
-  - I4 A file name with control characters is refused. Enforced: `RequestValidator` `validate`.
+  - I3 The endpoint is HTTPS. Enforced: `AutentiqueSettings` `connector`.
+  - I4 A file name with control characters is refused. Enforced: `RequestValidator` `documentErrors`.
   - I5 A message by phone is asked for only when the signer names WhatsApp or SMS, to an E.164 number. Enforced:
-    `RequestValidator` `signerErrors`, `PayloadBuilder` `deliveryMethod`.
+    `SignerValidator` `channelErrors` and `phoneErrors`, `PayloadBuilder` `deliveryMethod`.
 - sinks: the multipart body and its headers
 
 ### S4 Reading, download and resume
-- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/Reconciler.php`, `src/Drivers/*/DownloadBuffer.php`, `src/Drivers/*/Requests/**`
+- paths: `src/Drivers/*/AutentiqueDriver.php`, `src/Drivers/*/Client.php`, `src/Drivers/*/Reconciler.php`, `src/Drivers/*/DownloadBuffer.php`, `src/Drivers/*/ResponseReader.php`,
+  `src/Drivers/*/AutentiqueSettings.php`, `src/Drivers/*/ResponseMapper.php`, `src/Drivers/*/DocumentStatus.php`,
+  `src/Drivers/*/Requests/**`
 - reached by: P1, P2, P3, P4
 - input: a reference or a stored submission of the application; the document and the file addresses of the provider
 - invariants:
   - I1 A file address comes only from a query made at that moment, has to be HTTPS and is requested without the token and
-    without redirect. Its host is not restricted: the provider chooses it. Enforced: `AutentiqueDriver` `download`,
-    `DownloadFile`.
+    without redirect. Its host is not restricted: the provider chooses it. Enforced: `AutentiqueDriver` `download` and
+    `fileAddress`, `DownloadFile`.
   - I2 No file address reaches an exception message or an argument of a frame of the driver. Enforced:
     `SensitiveParameter` and `SensitiveParameterValue`.
   - I3 `resume()` never creates a document and never adopts one. Enforced: `AutentiqueDriver` `resume`.
-  - I4 A request is not reported as completed from missing counters. Enforced: `ResponseMapper` `status`.
+  - I4 A request is not reported as completed from missing counters. Enforced: `DocumentStatus` `of`.
   - I5 A list that cannot be read is not an empty list. Enforced: `Client` `search`.
   - I6 The download sink rejects a declared or actual file size above the connection limit during transfer.
-    Enforced: `Client` and `DownloadBuffer`.
+    Enforced: `AutentiqueSettings` `maxDownloadBytes`, `Client`, `ResponseReader` and
+    `DownloadBuffer`.
 - sinks: the HTTP request to the file address, the returned file, the candidates
 
 ### S5 Webhooks
-- paths: `routes/webhooks.php`, `src/Http/WebhookController.php`, `src/Drivers/*/WebhookHandler.php`, `src/Drivers/*/ResponseMapper.php`, `src/Events/**`
+- paths: `routes/webhooks.php`, `src/Http/WebhookController.php`, `src/Drivers/*/WebhookHandler.php`, `src/Drivers/*/WebhookEvents.php`, `src/Drivers/*/ResponseMapper.php`,
+  `src/Drivers/*/DocumentStatus.php`, `src/Drivers/*/AutentiqueSettings.php`, `src/Events/**`
 - reached by: P5, P1, P3
 - input: the headers and the raw body of the request
 - invariants:
   - I1 Nothing of the body is read before an HMAC-SHA256 of the raw bytes matches a secret, compared with
     `hash_equals`. Enforced: `WebhookHandler` `verify`.
   - I2 An empty or blank secret never verifies, and with no secret every webhook is refused. Enforced:
-    `WebhookHandler` `verify`.
-  - I3 `raw` leaves out the `url` of the body, is not serialized and is masked in dumps. Enforced: `WebhookHandler`
-    `events`, `BaseProviderEvent` `__serialize`, `DumpCasters`.
+    `WebhookHandler` `secrets` and `verify`.
+  - I3 `raw` leaves out the `url` of the body, is not serialized and is masked in dumps. Enforced: `WebhookEvents`
+    `__construct`, `BaseProviderEvent` `__serialize`, `DumpCasters`.
   - I4 No exception message carries a part of the request. Enforced: `WebhookHandler` `verify`.
   - I5 No file address or signing link is taken from a webhook into a signer or used for a download. Enforced:
     `ResponseMapper` `webhookSigner`, `AutentiqueDriver` `download`.
@@ -132,6 +141,6 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   (`docs/guide/webhooks.md`). The route has no rate limit unless `webhooks.middleware` adds one.
 
 ## Global invariants
-- G1 No dump shows the token or the webhook secrets. Enforced: `SensitiveParameterValue` in `AutentiqueDriver` and
-  `AutentiqueConnector`.
+- G1 No dump shows the token or the webhook secrets. Enforced: `SensitiveParameterValue` in `AutentiqueSettings`,
+  `WebhookHandler` and `AutentiqueConnector`; `__debugInfo` of `AutentiqueDriver` and `AutentiqueSettings`.
 - G2 No exception can be built with a previous throwable. Enforced: `tests/Arch/ArchitectureTest.php`.
