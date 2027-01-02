@@ -11,7 +11,7 @@ declare(strict_types=1);
 const TARGETS = [
     'ResponseMapper', 'DocumentStatus', 'ErrorMapper', 'ErrorBody', 'PayloadBuilder', 'Reconciler', 'WebhookHandler',
     'WebhookEvents', 'DownloadBuffer',
-    'ResponseReader',
+    'ResponseReader', 'D4SignSettings', 'D4SignConnector', 'Client',
 ];
 
 $root = dirname(__DIR__);

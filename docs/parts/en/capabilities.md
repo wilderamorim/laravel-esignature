@@ -1,9 +1,9 @@
-| Operation | Autentique |
-|---|---|
-| Validate a request | Yes |
-| Send a document for signature | Yes |
-| Resume an unanswered submission | Yes |
-| Read the state of a request | Yes |
-| Download the files | Yes |
-| Cancel a request (`CancelsRequests`) | No |
-| Receive webhooks (`ReceivesWebhooks`) | Yes |
+| Operation | Autentique | D4Sign |
+|---|---|---|
+| Validate a request | Yes | Yes |
+| Send a document for signature | Yes | Yes |
+| Resume an unanswered submission | Yes | Yes |
+| Read the state of a request | Yes | Yes |
+| Download the files | Yes | Yes |
+| Cancel a request (`CancelsRequests`) | No | No |
+| Receive webhooks (`ReceivesWebhooks`) | Yes | No |

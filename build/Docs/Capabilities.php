@@ -8,6 +8,7 @@ use ElePHPant\ESignature\Contracts\Capabilities\CancelsRequests;
 use ElePHPant\ESignature\Contracts\Capabilities\ReceivesWebhooks;
 use ElePHPant\ESignature\Contracts\Driver;
 use ElePHPant\ESignature\Drivers\Autentique\AutentiqueDriver;
+use ElePHPant\ESignature\Drivers\D4Sign\D4SignDriver;
 use ReflectionClass;
 use ReflectionMethod;
 use RuntimeException;
@@ -34,7 +35,7 @@ final readonly class Capabilities
     /**
      * @param  array<string, class-string<Driver>>  $drivers  by the name of the provider
      */
-    public function __construct(private array $drivers = ['Autentique' => AutentiqueDriver::class]) {}
+    public function __construct(private array $drivers = ['Autentique' => AutentiqueDriver::class, 'D4Sign' => D4SignDriver::class]) {}
 
     public function markdown(string $language): string
     {

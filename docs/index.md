@@ -57,7 +57,7 @@ pending: 0 of 1 signed
 | Provider | Country | Version | State |
 |---|---|---|---|
 | [Autentique](https://www.autentique.com.br) | Brazil | 0.1 | Implemented |
-| [D4Sign](https://d4sign.com.br) | Brazil | 0.2 | Not implemented yet (researched and tried in its sandbox in December 2026) |
+| [D4Sign](https://d4sign.com.br) | Brazil | 0.2 | In progress: it only reads documents |
 | [Clicksign](https://www.clicksign.com) | Brazil | To be decided | Not implemented |
 | [ZapSign](https://zapsign.com.br) | Brazil | To be decided | Not implemented |
 | [DocuSign](https://www.docusign.com) | United States | To be decided | Not implemented |

@@ -4,7 +4,8 @@
 ## System
 A Laravel package that sends PDF documents for electronic signature through a provider and reports their state. It is
 a library: it runs inside the application that installs it, with that application's configuration and permissions. The
-first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no database. `tests/`, `docs/`, `build/`,
+first provider is Autentique (GraphQL over HTTPS, bearer token). The second is D4Sign (REST over HTTPS, two keys in
+the query string), which so far only reads a document. It keeps no database. `tests/`, `docs/`, `build/`,
 `bin/` and `.github/` are not shipped.
 
 ## Principals
@@ -141,6 +142,22 @@ first provider is Autentique (GraphQL over HTTPS, bearer token). It keeps no dat
   (`docs/guide/webhooks.md`). The route has no rate limit unless `webhooks.middleware` adds one. The optional `{secret}` segment
   of the route authenticates nothing by itself: a driver has to verify it. The Autentique driver ignores it and verifies
   the HMAC. A secret in the address appears in access logs of the server.
+
+### S6 D4Sign reading
+- paths: `src/Drivers/D4Sign/**`, `src/Transport/ResponseReader.php`
+- reached by: P2, P3, P4
+- input: the reference of the application; the answer of the provider; the connection settings
+- invariants:
+  - I1 Neither key reaches an exception, a chained exception, a dump or a serialized object. Enforced:
+    `SensitiveParameterValue` in `D4SignSettings` and `D4SignConnector`; `ResponseReader` `read`.
+  - I2 The keys are added per request and not kept in the connector. Enforced: `D4SignConnector` `defaultAuth`.
+  - I3 An id cannot change the address that carries the keys. Enforced: `Client` `document`.
+  - I4 No text of the provider reaches an exception. Enforced: `ErrorBody`, which is only searched, and `ErrorMapper`.
+  - I5 A missing or unreadable `sandbox` is an error, never production. Enforced: `D4SignSettings` `sandbox`.
+  - I6 One request, with no retry and no redirect. Enforced: `D4SignConnector` `defaultConfig`.
+- sinks: the HTTP request with both keys in its URL
+- accepted: a global Saloon middleware, Telescope, an APM agent or a proxy sees the URL with the keys
+  (`docs/guide/security.md`).
 
 ## Global invariants
 - G1 No dump shows the token or the webhook secrets. Enforced: `SensitiveParameterValue` in `AutentiqueSettings`,
