@@ -32,17 +32,25 @@ final class Reconciler
         $candidates = [];
 
         foreach ($documents as $document) {
-            if ($document->reference->id !== ''
-                // The list matches a part of the name, so the whole of it is compared here.
-                && $document->title === $submission->title
-                && $document->createdAt !== null
-                && $document->createdAt->getTimestamp() >= $earliest
-                && $this->identities($this->listed($document->raw)) === $signers) {
+            if ($this->matches($document, $submission->title, $earliest, $signers)) {
                 $candidates[] = $document->reference;
             }
         }
 
         return $candidates;
+    }
+
+    /**
+     * @param  list<string>  $signers
+     */
+    private function matches(RemoteRequest $document, string $title, int $earliest, array $signers): bool
+    {
+        return $document->reference->id !== ''
+            // The list matches a part of the name, so the whole of it is compared here.
+            && $document->title === $title
+            && $document->createdAt !== null
+            && $document->createdAt->getTimestamp() >= $earliest
+            && $this->identities($this->listed($document->raw)) === $signers;
     }
 
     /**

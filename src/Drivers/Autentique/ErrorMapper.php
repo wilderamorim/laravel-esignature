@@ -15,15 +15,13 @@ use ElePHPant\ESignature\Exceptions\RequestNotFound;
 use SensitiveParameter;
 
 /**
- * Says which answers to a creation prove that nothing was created, and why a read failed. No message of the provider is copied into an
- * exception unless it looks like a code: the others can quote the data that was sent.
+ * Says which answers to a creation prove that nothing was created, and why a read failed. What the body says is read
+ * by ErrorBody.
  *
  * @internal
  */
 final class ErrorMapper
 {
-    private const ACCOUNT_CODES = ['unavailable_credits', 'unavailable_verifications_credits', 'unauthorized'];
-
     public function __construct(public readonly string $connection) {}
 
     /**
@@ -34,18 +32,16 @@ final class ErrorMapper
      */
     public function refusal(int $status, #[SensitiveParameter] mixed $body, mixed $retryAfter): ?ESignatureException
     {
-        $body = is_array($body) ? $body : [];
-        $errors = is_array($body['errors'] ?? null) ? array_values($body['errors']) : [];
-        $codes = $this->codes($errors);
+        $answer = new ErrorBody($body);
 
         return match (true) {
             // A timeout (408) or a closed connection (499) does not say that the upload was not processed.
             $status >= 500, $status === 408, $status === 499 => null,
             $status === 429 => $this->rateLimited($retryAfter),
-            $status === 401, $status === 403 => $this->account($codes),
-            $status >= 400 => $this->rejected($status, $codes),
-            $status < 200 || $status >= 300 => null,
-            default => $this->graphql($status, $body, $errors, $codes),
+            $status === 401, $status === 403 => $this->account($answer),
+            $status >= 400 => $this->rejected($status, $answer),
+            ! $this->isSuccess($status) => null,
+            default => $this->graphql($status, $answer),
         };
     }
 
@@ -71,43 +67,40 @@ final class ErrorMapper
         mixed $retryAfter,
         ?RequestReference $reference = null,
     ): ESignatureException {
-        $body = is_array($body) ? $body : [];
-        $errors = is_array($body['errors'] ?? null) ? array_values($body['errors']) : [];
-        $codes = $this->codes($errors);
+        $answer = new ErrorBody($body);
 
         return match (true) {
             $status === 429 => $this->rateLimited($retryAfter),
-            $status === 401, $status === 403 => $this->account($codes),
-            $status >= 400 && $status < 500 && $status !== 408 && $status !== 499 => $this->rejected($status, $codes),
-            $status < 200 || $status >= 300 => $this->unavailable($status),
-            $reference !== null && $this->isUnknownDocument($errors) => new RequestNotFound(
-                'Autentique does not know this document.',
-                $reference,
-            ),
-            array_intersect($codes, self::ACCOUNT_CODES) !== [] => $this->account($codes),
-            $errors !== [] && ! array_key_exists('data', $body) => $this->rejected($status, $codes),
-            default => $this->unavailable($status),
+            $status === 401, $status === 403 => $this->account($answer),
+            $this->isClientError($status) => $this->rejected($status, $answer),
+            ! $this->isSuccess($status) => $this->unavailable($status),
+            default => $this->queryError($status, $answer, $reference),
         };
     }
 
-    /**
-     * An id that was never created or was deleted answers "document_not_found". One that Autentique cannot read as
-     * an id answers an error about the variable.
-     *
-     * @param  list<mixed>  $errors
-     */
-    private function isUnknownDocument(array $errors): bool
+    private function isSuccess(int $status): bool
     {
-        foreach ($errors as $error) {
-            $message = is_array($error) ? $error['message'] ?? null : null;
+        return $status >= 200 && $status < 300;
+    }
 
-            if (is_string($message)
-                && ($message === 'document_not_found' || str_starts_with($message, 'Variable "$id" got invalid value'))) {
-                return true;
-            }
+    /** A timeout (408) and a closed connection (499) say nothing about the request. */
+    private function isClientError(int $status): bool
+    {
+        return $status >= 400 && $status < 500 && $status !== 408 && $status !== 499;
+    }
+
+    /** For a query answered with success and without its data. */
+    private function queryError(int $status, #[SensitiveParameter] ErrorBody $answer, ?RequestReference $reference): ESignatureException
+    {
+        if ($reference !== null && $answer->isUnknownDocument()) {
+            return new RequestNotFound('Autentique does not know this document.', $reference);
         }
 
-        return false;
+        return match (true) {
+            $answer->concernsAccount() => $this->account($answer),
+            $answer->refusedBeforeRunning() => $this->rejected($status, $answer),
+            default => $this->unavailable($status),
+        };
     }
 
     private function unavailable(int $status): ProviderUnavailable
@@ -115,95 +108,30 @@ final class ErrorMapper
         return new ProviderUnavailable('Autentique could not answer the query.', $status, $this->connection);
     }
 
-    /**
-     * GraphQL errors come with HTTP 200.
-     *
-     * @param  array<mixed>  $body
-     * @param  list<mixed>  $errors
-     * @param  list<string>  $codes
-     */
-    private function graphql(int $status, array $body, array $errors, array $codes): ?ESignatureException
+    /** GraphQL errors come with HTTP 200. */
+    private function graphql(int $status, #[SensitiveParameter] ErrorBody $answer): ?ESignatureException
     {
-        foreach ($errors as $error) {
-            $extensions = is_array($error) && is_array($error['extensions'] ?? null) ? $error['extensions'] : [];
+        $fields = $answer->validationErrors();
 
-            if (($extensions['category'] ?? null) === 'validation') {
-                return new InvalidRequest(
-                    'Autentique refused the request as invalid.',
-                    $this->validation($extensions['validation'] ?? null),
-                    $this->connection,
-                );
-            }
-        }
-
-        if (array_intersect($codes, self::ACCOUNT_CODES) !== []) {
-            return $this->account($codes);
-        }
-
-        // Without "data", the query was refused before anything ran.
-        return $errors !== [] && ! array_key_exists('data', $body) ? $this->rejected($status, $codes) : null;
+        return match (true) {
+            $fields !== null => new InvalidRequest('Autentique refused the request as invalid.', $fields, $this->connection),
+            $answer->concernsAccount() => $this->account($answer),
+            $answer->refusedBeforeRunning() => $this->rejected($status, $answer),
+            default => null,
+        };
     }
 
-    /**
-     * @param  list<string>  $codes
-     */
-    private function account(array $codes): PlanOrPermission
+    private function account(#[SensitiveParameter] ErrorBody $answer): PlanOrPermission
     {
         return new PlanOrPermission(
             'The Autentique account, its plan or its credits do not allow this.',
-            $codes,
+            $answer->codes(),
             $this->connection,
         );
     }
 
-    /**
-     * @param  list<string>  $codes
-     */
-    private function rejected(int $status, array $codes): ProviderRejected
+    private function rejected(int $status, #[SensitiveParameter] ErrorBody $answer): ProviderRejected
     {
-        return new ProviderRejected('Autentique refused the request.', $status, $codes, $this->connection);
-    }
-
-    /**
-     * @param  list<mixed>  $errors
-     * @return list<string>
-     */
-    private function codes(array $errors): array
-    {
-        $codes = [];
-
-        foreach ($errors as $error) {
-            $message = is_array($error) ? $error['message'] ?? null : null;
-
-            if (is_string($message) && preg_match('/^[a-z0-9_]{1,64}$/D', $message) === 1) {
-                $codes[] = $message;
-            }
-        }
-
-        return $codes;
-    }
-
-    /**
-     * @return array<string, list<string>>
-     */
-    private function validation(mixed $fields): array
-    {
-        $errors = [];
-
-        foreach (is_array($fields) ? $fields : [] as $field => $messages) {
-            foreach ((array) $messages as $message) {
-                $errors[$this->safe($field)][] = $this->safe($message);
-            }
-        }
-
-        return $errors;
-    }
-
-    /** Field names and rule codes such as "signers.1.email" and "must_not_be_greater_than_kilobytes:5120". */
-    private function safe(mixed $text): string
-    {
-        return (is_string($text) || is_int($text)) && preg_match('/^[A-Za-z0-9_.:,-]{1,100}$/D', (string) $text) === 1
-            ? (string) $text
-            : 'invalid';
+        return new ProviderRejected('Autentique refused the request.', $status, $answer->codes(), $this->connection);
     }
 }

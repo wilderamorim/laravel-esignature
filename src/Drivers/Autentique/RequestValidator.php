@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace ElePHPant\ESignature\Drivers\Autentique;
 
+use ElePHPant\ESignature\Data\Document;
 use ElePHPant\ESignature\Data\SignatureRequest;
 use ElePHPant\ESignature\Data\Signer;
-use ElePHPant\ESignature\Enums\DeliveryChannel;
 use ElePHPant\ESignature\Exceptions\InvalidRequest;
 use ElePHPant\ESignature\Exceptions\UnsupportedFeature;
 use Illuminate\Support\Facades\Date;
@@ -27,62 +27,17 @@ final readonly class RequestValidator
      */
     public function validate(SignatureRequest $request, int $maxFileBytes): string
     {
-        if (count($request->documents) > 1) {
-            throw $this->unsupported('Autentique takes one document per request.', 'multiple_documents');
-        }
+        $this->assertSupported($request);
 
-        $this->assertSupportedOrder($request->signers);
+        $document = $request->documents[0] ?? null;
+        $contents = $document?->contents() ?? '';
 
-        /** @var array<string, list<string>> $errors */
-        $errors = [];
-        $contents = '';
-
-        if (trim($request->title) === '') {
-            $errors['title'][] = 'A title is required.';
-        }
-
-        if ($request->documents === []) {
-            $errors['documents'][] = 'A document is required.';
-        } else {
-            $document = $request->documents[0];
-            $contents = $document->contents();
-
-            // Control characters would reach the headers of the upload.
-            if (preg_match('/^[^\x00-\x1F\x7F]+$/D', $document->name()) !== 1) {
-                $errors['documents.0.name'][] = 'The file name is empty or has control characters.';
-            }
-
-            if (! str_starts_with($contents, '%PDF-')) {
-                $errors['documents.0'][] = 'The document is not a PDF file.';
-            }
-
-            if (strlen($contents) > $maxFileBytes) {
-                $errors['documents.0'][] = "The document is larger than {$maxFileBytes} bytes.";
-            }
-        }
-
-        if ($request->signers === []) {
-            $errors['signers'][] = 'At least one signer is required.';
-        }
-
-        foreach ($request->signers as $position => $signer) {
-            foreach ($this->signerErrors($signer) as $field => $message) {
-                $errors["signers.{$position}.{$field}"][] = $message;
-            }
-        }
-
-        if ($request->expiresAt !== null && $request->expiresAt <= Date::now()) {
-            $errors['expires_at'][] = 'The deadline has to be in the future.';
-        }
-
-        if ($request->options !== null && ! $request->options instanceof AutentiqueOptions) {
-            $errors['options'][] = 'These are the options of another driver.';
-        }
-
-        if ($request->options instanceof AutentiqueOptions
-            && $request->options->stopOnRejected === true && $request->options->refusable !== true) {
-            $errors['options.stopOnRejected'][] = 'It needs refusable to be true.';
-        }
+        // Each part has its own fields, so the union keeps them all.
+        $errors = $this->titleErrors($request)
+            + $this->documentErrors($document, $contents, $maxFileBytes)
+            + $this->signerListErrors($request->signers)
+            + $this->expiryErrors($request)
+            + $this->optionErrors($request);
 
         if ($errors !== []) {
             throw new InvalidRequest('The request is not valid for Autentique.', $errors, $this->connection);
@@ -92,19 +47,28 @@ final readonly class RequestValidator
     }
 
     /**
+     * @throws UnsupportedFeature
+     */
+    private function assertSupported(SignatureRequest $request): void
+    {
+        if (count($request->documents) > 1) {
+            throw $this->unsupported('Autentique takes one document per request.', 'multiple_documents');
+        }
+
+        $this->assertSupportedOrder($request->signers);
+    }
+
+    /**
      * @param  list<Signer>  $signers
      *
      * @throws UnsupportedFeature
      */
     private function assertSupportedOrder(array $signers): void
     {
-        $orders = [];
-
-        foreach ($signers as $signer) {
-            if ($signer->order !== null) {
-                $orders[] = $signer->order;
-            }
-        }
+        $orders = array_filter(
+            array_map(static fn (Signer $signer): ?int => $signer->order, $signers),
+            static fn (?int $order): bool => $order !== null,
+        );
 
         if ($orders !== [] && (count($orders) !== count($signers) || count(array_unique($orders)) !== count($orders))) {
             throw $this->unsupported('Give every signer a different order, or none.', 'partial_signing_order');
@@ -112,59 +76,92 @@ final readonly class RequestValidator
     }
 
     /**
-     * @return array<string, string> a message by field
+     * @return array<string, list<string>>
      */
-    private function signerErrors(Signer $signer): array
+    private function titleErrors(SignatureRequest $request): array
     {
+        return trim($request->title) === '' ? ['title' => ['A title is required.']] : [];
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function documentErrors(?Document $document, string $contents, int $maxFileBytes): array
+    {
+        if ($document === null) {
+            return ['documents' => ['A document is required.']];
+        }
+
+        /** @var array<string, list<string>> $errors */
         $errors = [];
-        $name = trim((string) $signer->name);
-        $email = trim((string) $signer->email);
-        $phone = trim((string) $signer->phone);
 
-        if ($email !== '' && str_contains((string) strstr($email, '@', true), '+')) {
-            $errors['email'] = 'Autentique refuses an address with a "+".';
+        // Control characters would reach the headers of the upload.
+        if (preg_match('/^[^\x00-\x1F\x7F]+$/D', $document->name()) !== 1) {
+            $errors['documents.0.name'][] = 'The file name is empty or has control characters.';
         }
 
-        // Without a channel, an email is invited by email and a name alone gets a link.
-        $channel = $signer->channel ?? ($email !== '' ? DeliveryChannel::Email : DeliveryChannel::Link);
-
-        if ($channel === DeliveryChannel::Email && $email === '') {
-            $errors['email'] = 'Delivery by email needs an email.';
+        if (! str_starts_with($contents, '%PDF-')) {
+            $errors['documents.0'][] = 'The document is not a PDF file.';
         }
 
-        if ($signer->channel === null && $email === '' && $phone !== '') {
-            $errors['channel'] = 'A phone without an email needs DeliveryChannel::WhatsApp or DeliveryChannel::Sms.';
-        } elseif ($channel === DeliveryChannel::Link) {
-            if ($name === '') {
-                $errors['name'] = 'A signer by link needs a name.';
-            }
-
-            if ($email !== '' || $phone !== '') {
-                $errors['channel'] = 'A signer by link takes no email or phone.';
-            }
-        }
-
-        // The provider sends the message to this number, so nothing is guessed or cleaned up beyond the spaces around it.
-        if ($channel === DeliveryChannel::WhatsApp || $channel === DeliveryChannel::Sms) {
-            if (preg_match('/^\+[1-9]\d{7,14}$/D', $phone) !== 1) {
-                $errors['phone'] = 'Delivery by WhatsApp or SMS needs a phone in E.164 format, such as +5511900000000.';
-            }
-
-            if ($email !== '') {
-                $errors['channel'] = 'A signer by WhatsApp or SMS takes no email.';
-            }
-        }
-
-        // A CPF without digits would be dropped, and with it what the application asked for.
-        if (trim((string) $signer->cpf) !== '' && preg_match('/\d/', (string) $signer->cpf) !== 1) {
-            $errors['cpf'] = 'The CPF has no digits.';
-        }
-
-        if ($signer->order !== null && $signer->order < 1) {
-            $errors['order'] = 'The order starts at 1.';
+        if (strlen($contents) > $maxFileBytes) {
+            $errors['documents.0'][] = "The document is larger than {$maxFileBytes} bytes.";
         }
 
         return $errors;
+    }
+
+    /**
+     * @param  list<Signer>  $signers
+     * @return array<string, list<string>>
+     */
+    private function signerListErrors(array $signers): array
+    {
+        if ($signers === []) {
+            return ['signers' => ['At least one signer is required.']];
+        }
+
+        /** @var array<string, list<string>> $errors */
+        $errors = [];
+        $validator = new SignerValidator;
+
+        foreach ($signers as $position => $signer) {
+            foreach ($validator->errors($signer) as $field => $message) {
+                $errors["signers.{$position}.{$field}"][] = $message;
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function expiryErrors(SignatureRequest $request): array
+    {
+        return $request->expiresAt !== null && $request->expiresAt <= Date::now()
+            ? ['expires_at' => ['The deadline has to be in the future.']]
+            : [];
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function optionErrors(SignatureRequest $request): array
+    {
+        $options = $request->options;
+
+        if ($options === null) {
+            return [];
+        }
+
+        if (! $options instanceof AutentiqueOptions) {
+            return ['options' => ['These are the options of another driver.']];
+        }
+
+        return $options->stopOnRejected === true && $options->refusable !== true
+            ? ['options.stopOnRejected' => ['It needs refusable to be true.']]
+            : [];
     }
 
     private function unsupported(string $message, string $feature): UnsupportedFeature

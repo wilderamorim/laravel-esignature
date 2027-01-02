@@ -77,18 +77,17 @@ final readonly class Submission
     {
         $hashes = self::hashes($data['document_hashes'] ?? null);
         $startedAt = self::date($data['started_at'] ?? null);
-        $remoteId = array_key_exists('remote_id', $data) ? $data['remote_id'] : throw self::invalid('remote_id');
-        $lastStep = array_key_exists('last_step', $data) ? $data['last_step'] : throw self::invalid('last_step');
+        self::assertHasKeys($data, 'remote_id', 'last_step');
         $completed = $data['completed'] ?? null;
 
         return new self(
-            is_string($data['id'] ?? null) ? $data['id'] : throw self::invalid('id'),
-            is_string($data['connection'] ?? null) ? $data['connection'] : throw self::invalid('connection'),
-            is_string($data['title'] ?? null) ? $data['title'] : throw self::invalid('title'),
+            self::text($data, 'id'),
+            self::text($data, 'connection'),
+            self::text($data, 'title'),
             $hashes,
             $startedAt,
-            $remoteId === null || is_string($remoteId) ? $remoteId : throw self::invalid('remote_id'),
-            $lastStep === null || is_string($lastStep) ? $lastStep : throw self::invalid('last_step'),
+            self::optionalText($data, 'remote_id'),
+            self::optionalText($data, 'last_step'),
             is_bool($completed) ? $completed : throw self::invalid('completed'),
         );
     }
@@ -119,6 +118,38 @@ final readonly class Submission
         $this->lastStep = $submission->lastStep;
         $this->completed = $submission->completed;
         $this->remote = null;
+    }
+
+    /**
+     * For the keys that accept null, which have to be there all the same.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function assertHasKeys(array $data, string ...$keys): void
+    {
+        foreach ($keys as $key) {
+            if (! array_key_exists($key, $data)) {
+                throw self::invalid($key);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function text(array $data, string $key): string
+    {
+        return is_string($data[$key] ?? null) ? $data[$key] : throw self::invalid($key);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function optionalText(array $data, string $key): ?string
+    {
+        $value = $data[$key] ?? null;
+
+        return $value === null || is_string($value) ? $value : throw self::invalid($key);
     }
 
     private static function date(mixed $value): DateTimeImmutable
